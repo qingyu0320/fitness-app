@@ -1,0 +1,207 @@
+import { useState } from 'react'
+import { useStore } from '../store'
+import type { Plan } from '../types'
+import { uid } from '../utils'
+
+export default function PlansPage() {
+  const { data, setData } = useStore()
+  const [openPlanId, setOpenPlanId] = useState<string | null>(null)
+  const [newExerciseName, setNewExerciseName] = useState('')
+  const [newExerciseMuscle, setNewExerciseMuscle] = useState('')
+
+  const updatePlan = (planId: string, fn: (p: Plan) => Plan) => {
+    setData((d) => ({ ...d, plans: d.plans.map((p) => (p.id === planId ? fn(p) : p)) }))
+  }
+
+  const addPlan = () => {
+    const plan: Plan = { id: uid(), name: '新计划', exercises: [] }
+    setData((d) => ({ ...d, plans: [...d.plans, plan] }))
+    setOpenPlanId(plan.id)
+  }
+
+  const removePlan = (planId: string) => {
+    if (!confirm('删除这个训练计划？')) return
+    setData((d) => ({ ...d, plans: d.plans.filter((p) => p.id !== planId) }))
+  }
+
+  const addExerciseToLibrary = () => {
+    const name = newExerciseName.trim()
+    if (!name) return
+    setData((d) => ({
+      ...d,
+      exercises: [...d.exercises, { id: uid(), name, muscle: newExerciseMuscle.trim() || '其他' }],
+    }))
+    setNewExerciseName('')
+    setNewExerciseMuscle('')
+  }
+
+  const removeExerciseFromLibrary = (exerciseId: string) => {
+    const used = data.plans.some((p) => p.exercises.some((pe) => pe.exerciseId === exerciseId))
+    if (used && !confirm('这个动作已在计划中使用，删除后计划里的对应条目将失效，确定删除？')) return
+    setData((d) => ({ ...d, exercises: d.exercises.filter((e) => e.id !== exerciseId) }))
+  }
+
+  return (
+    <div className="page">
+      <h2>训练计划</h2>
+      {data.plans.map((plan) => (
+        <div className="card" key={plan.id}>
+          <div className="exercise-header">
+            <input
+              className="plan-name-input"
+              value={plan.name}
+              onChange={(e) => updatePlan(plan.id, (p) => ({ ...p, name: e.target.value }))}
+            />
+            <div className="row-actions">
+              <button className="btn-ghost" onClick={() => setOpenPlanId(openPlanId === plan.id ? null : plan.id)}>
+                {openPlanId === plan.id ? '收起' : '编辑'}
+              </button>
+              <button className="btn-ghost danger" onClick={() => removePlan(plan.id)}>
+                删除
+              </button>
+            </div>
+          </div>
+
+          {openPlanId === plan.id && (
+            <div className="plan-editor">
+              {plan.exercises.map((pe, idx) => {
+                const ex = data.exercises.find((e) => e.id === pe.exerciseId)
+                return (
+                  <div className="plan-exercise-row" key={idx}>
+                    <select
+                      value={pe.exerciseId}
+                      onChange={(e) =>
+                        updatePlan(plan.id, (p) => ({
+                          ...p,
+                          exercises: p.exercises.map((x, i) =>
+                            i === idx ? { ...x, exerciseId: e.target.value } : x,
+                          ),
+                        }))
+                      }
+                    >
+                      {!ex && <option value={pe.exerciseId}>（已删除的动作）</option>}
+                      {data.exercises.map((e) => (
+                        <option key={e.id} value={e.id}>
+                          {e.name}
+                        </option>
+                      ))}
+                    </select>
+                    <label>
+                      组
+                      <input
+                        type="number"
+                        min="1"
+                        value={pe.sets}
+                        onChange={(e) =>
+                          updatePlan(plan.id, (p) => ({
+                            ...p,
+                            exercises: p.exercises.map((x, i) =>
+                              i === idx ? { ...x, sets: Math.max(1, Number(e.target.value) || 1) } : x,
+                            ),
+                          }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      次
+                      <input
+                        type="number"
+                        min="1"
+                        value={pe.reps}
+                        onChange={(e) =>
+                          updatePlan(plan.id, (p) => ({
+                            ...p,
+                            exercises: p.exercises.map((x, i) =>
+                              i === idx ? { ...x, reps: Math.max(1, Number(e.target.value) || 1) } : x,
+                            ),
+                          }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      kg
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.5"
+                        value={pe.weight}
+                        onChange={(e) =>
+                          updatePlan(plan.id, (p) => ({
+                            ...p,
+                            exercises: p.exercises.map((x, i) =>
+                              i === idx ? { ...x, weight: Number(e.target.value) || 0 } : x,
+                            ),
+                          }))
+                        }
+                      />
+                    </label>
+                    <button
+                      className="btn-ghost danger"
+                      onClick={() =>
+                        updatePlan(plan.id, (p) => ({ ...p, exercises: p.exercises.filter((_, i) => i !== idx) }))
+                      }
+                    >
+                      移除
+                    </button>
+                  </div>
+                )
+              })}
+              <select
+                className="add-to-plan"
+                value=""
+                onChange={(e) => {
+                  const exerciseId = e.target.value
+                  if (!exerciseId) return
+                  updatePlan(plan.id, (p) => ({
+                    ...p,
+                    exercises: [...p.exercises, { exerciseId, sets: 3, reps: 10, weight: 20 }],
+                  }))
+                }}
+              >
+                <option value="">+ 添加动作到此计划…</option>
+                {data.exercises.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+      ))}
+
+      <button className="btn-outline" onClick={addPlan}>
+        + 新建计划
+      </button>
+
+      <h2>动作库</h2>
+      <div className="card">
+        {data.exercises.map((e) => (
+          <div className="library-row" key={e.id}>
+            <span>
+              {e.name} <span className="muted">{e.muscle}</span>
+            </span>
+            <button className="btn-ghost danger" onClick={() => removeExerciseFromLibrary(e.id)}>
+              删除
+            </button>
+          </div>
+        ))}
+        <div className="library-add">
+          <input
+            placeholder="动作名称"
+            value={newExerciseName}
+            onChange={(e) => setNewExerciseName(e.target.value)}
+          />
+          <input
+            placeholder="部位（可选）"
+            value={newExerciseMuscle}
+            onChange={(e) => setNewExerciseMuscle(e.target.value)}
+          />
+          <button className="btn-primary" onClick={addExerciseToLibrary}>
+            添加
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

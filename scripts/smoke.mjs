@@ -1,0 +1,72 @@
+// 冒烟测试：用系统 Edge 走一遍核心流程并截图
+import { chromium } from 'playwright'
+import { mkdirSync } from 'node:fs'
+
+const BASE = process.argv[2] ?? 'http://localhost:5173'
+const OUT = 'scripts/screenshots'
+mkdirSync(OUT, { recursive: true })
+
+const errors = []
+const browser = await chromium.launch({ channel: 'msedge', headless: true })
+const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+page.on('console', (msg) => {
+  if (msg.type() === 'error') errors.push(msg.text())
+})
+page.on('pageerror', (err) => errors.push(String(err)))
+
+try {
+  // 1. 今日页
+  await page.goto(BASE)
+  await page.waitForSelector('text=开始训练')
+  await page.screenshot({ path: `${OUT}/1-today.png` })
+
+  // 2. 从计划开始训练
+  await page.locator('button:has-text("开始")').first().click()
+  await page.waitForSelector('text=结束并保存训练')
+  await page.screenshot({ path: `${OUT}/2-workout.png` })
+
+  // 3. 完成第一组 → 出现组间休息计时条
+  await page.locator('.check-btn').first().click()
+  await page.waitForSelector('.rest-bar')
+  await page.screenshot({ path: `${OUT}/3-rest-timer.png` })
+
+  // 4. 结束并保存训练
+  await page.locator('button:has-text("结束并保存训练")').click()
+  await page.waitForSelector('text=训练已保存')
+  await page.screenshot({ path: `${OUT}/4-saved.png` })
+
+  // 5. 训练记录页
+  await page.locator('.tab-item:has-text("记录")').click()
+  await page.waitForSelector('text=推日')
+  await page.screenshot({ path: `${OUT}/5-history.png` })
+
+  // 6. 统计页（图表）
+  await page.locator('.tab-item:has-text("统计")').click()
+  await page.waitForSelector('text=每周训练容量')
+  await page.waitForTimeout(600) // 等图表动画稳定
+  await page.screenshot({ path: `${OUT}/6-stats.png` })
+
+  // 7. 计划页
+  await page.locator('.tab-item:has-text("计划")').click()
+  await page.waitForSelector('text=动作库')
+  await page.screenshot({ path: `${OUT}/7-plans.png` })
+
+  // 8. 暗色模式下的统计页
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.locator('.tab-item:has-text("统计")').click()
+  await page.waitForSelector('text=每周训练容量')
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: `${OUT}/8-stats-dark.png` })
+  await page.emulateMedia({ colorScheme: 'light' })
+
+  console.log('console errors:', errors.length ? errors : 'none')
+  if (errors.length) throw new Error('console errors found')
+  console.log('SMOKE OK')
+} catch (e) {
+  await page.screenshot({ path: `${OUT}/fail.png` }).catch(() => {})
+  console.error('SMOKE FAILED:', e.message)
+  console.error('console errors so far:', errors)
+  process.exitCode = 1
+} finally {
+  await browser.close()
+}
