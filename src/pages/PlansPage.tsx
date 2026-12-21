@@ -7,6 +7,7 @@ import { uid } from '../utils'
 export default function PlansPage() {
   const { data, setData } = useStore()
   const [openPlanId, setOpenPlanId] = useState<string | null>(null)
+  const [openMuscle, setOpenMuscle] = useState<string | null>(null)
   const [newExerciseName, setNewExerciseName] = useState('')
   const [newExerciseMuscle, setNewExerciseMuscle] = useState('')
 
@@ -191,28 +192,64 @@ export default function PlansPage() {
       </button>
 
       <h2>动作库（{data.exercises.length} 个）</h2>
-      <div className="card">
-        {[...MUSCLE_ORDER, '其他'].map((muscle) => {
-          const group = data.exercises.filter((e) =>
-            muscle === '其他' ? !MUSCLE_ORDER.includes(e.muscle) : e.muscle === muscle,
-          )
-          if (group.length === 0) return null
-          return (
-            <div key={muscle}>
-              <div className="library-group-title">
-                {muscle} <span className="muted">· {group.length}</span>
-              </div>
-              {group.map((e) => (
-                <div className="library-row" key={e.id}>
-                  <span>{e.name}</span>
-                  <button className="btn-ghost danger" onClick={() => removeExerciseFromLibrary(e.id)}>
-                    删除
-                  </button>
-                </div>
-              ))}
+      {openMuscle === null ? (
+        <div className="card">
+          {[...MUSCLE_ORDER, '其他'].map((muscle) => {
+            const count = data.exercises.filter((e) =>
+              muscle === '其他' ? !MUSCLE_ORDER.includes(e.muscle) : e.muscle === muscle,
+            ).length
+            if (count === 0) return null
+            return (
+              <button
+                className="library-row library-group-row"
+                key={muscle}
+                onClick={() => {
+                  setOpenMuscle(muscle)
+                  setNewExerciseMuscle(muscle === '其他' ? '' : muscle)
+                }}
+              >
+                <span className="exercise-name">
+                  {muscle} <span className="muted">· {count} 个动作</span>
+                </span>
+                <span className="muted">›</span>
+              </button>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="card">
+          <div className="exercise-header">
+            <button className="btn-ghost" onClick={() => setOpenMuscle(null)}>
+              ‹ 返回
+            </button>
+            <div className="exercise-name">
+              {openMuscle}
+              <span className="muted">
+                {' '}
+                ·{' '}
+                {
+                  data.exercises.filter((e) =>
+                    openMuscle === '其他' ? !MUSCLE_ORDER.includes(e.muscle) : e.muscle === openMuscle,
+                  ).length
+                }{' '}
+                个动作
+              </span>
             </div>
-          )
-        })}
+            <span />
+          </div>
+          {data.exercises
+            .filter((e) => (openMuscle === '其他' ? !MUSCLE_ORDER.includes(e.muscle) : e.muscle === openMuscle))
+            .map((e) => (
+              <div className="library-row" key={e.id}>
+                <span>{e.name}</span>
+                <button className="btn-ghost danger" onClick={() => removeExerciseFromLibrary(e.id)}>
+                  删除
+                </button>
+              </div>
+            ))}
+        </div>
+      )}
+      <div className="card">
         <div className="library-group-title">添加自定义动作</div>
         <div className="library-add">
           <input

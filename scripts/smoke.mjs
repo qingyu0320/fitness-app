@@ -75,10 +75,13 @@ try {
   await page.waitForTimeout(600) // 等图表动画稳定
   await page.screenshot({ path: `${OUT}/6-stats.png` })
 
-  // 7. 计划页
+  // 7. 计划页（动作库两级浏览：肌群 → 具体动作）
   await page.locator('.tab-item:has-text("计划")').click()
   await page.waitForSelector('text=动作库')
   await page.screenshot({ path: `${OUT}/7-plans.png` })
+  await page.locator('.library-group-row').first().click()
+  await page.waitForSelector('text=杠铃卧推')
+  await page.screenshot({ path: `${OUT}/7b-plans-group.png` })
 
   // 8. 暗色模式下的统计页
   await page.emulateMedia({ colorScheme: 'dark' })

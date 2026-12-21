@@ -528,6 +528,21 @@ select {
   border-bottom: none;
 }
 
+.library-group-row {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 12px 0;
+}
+
+.library-group-row:last-of-type {
+  border-bottom: none;
+}
+
 .library-add {
   display: flex;
   flex-wrap: wrap;
