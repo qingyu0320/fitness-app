@@ -58,4 +58,6 @@ export interface AppData {
   settings: Settings
   /** 进行中的训练（未保存） */
   draft: WorkoutSession | null
+  /** 种子数据版本，用于一次性合并新增动作 */
+  dataVersion?: number
 }

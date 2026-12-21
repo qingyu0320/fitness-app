@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useStore } from '../store'
+import { MUSCLE_ORDER, useStore } from '../store'
 import { useRestTimer } from '../restTimer'
 import NumInput from '../components/NumInput'
 import type { LoggedExercise, Plan, SetEntry, WorkoutSession } from '../types'
@@ -13,6 +13,8 @@ export default function TodayPage() {
   const [toast, setToast] = useState('')
   const [backfillOpen, setBackfillOpen] = useState(false)
   const [backfillDate, setBackfillDate] = useState(isoDate(new Date()))
+  const [pickerQuery, setPickerQuery] = useState('')
+  const [pickerMuscle, setPickerMuscle] = useState('全部')
 
   const draft = data.draft
 
@@ -276,16 +278,43 @@ export default function TodayPage() {
           <div className="card">
             <div className="exercise-header">
               <div className="exercise-name">选择动作</div>
-              <button className="btn-ghost" onClick={() => setPickerOpen(false)}>
+              <button
+                className="btn-ghost"
+                onClick={() => {
+                  setPickerOpen(false)
+                  setPickerQuery('')
+                  setPickerMuscle('全部')
+                }}
+              >
                 取消
               </button>
             </div>
-            <div className="picker-list">
-              {data.exercises.map((e) => (
-                <button key={e.id} className="picker-item" onClick={() => addExercise(e.id)}>
-                  {e.name} <span className="muted">{e.muscle}</span>
+            <input
+              className="picker-search"
+              placeholder="搜索动作名称…"
+              value={pickerQuery}
+              onChange={(e) => setPickerQuery(e.target.value)}
+            />
+            <div className="chip-row">
+              {['全部', ...MUSCLE_ORDER].map((m) => (
+                <button
+                  key={m}
+                  className={`chip ${pickerMuscle === m ? 'active' : ''}`}
+                  onClick={() => setPickerMuscle(m)}
+                >
+                  {m}
                 </button>
               ))}
+            </div>
+            <div className="picker-list">
+              {data.exercises
+                .filter((e) => pickerMuscle === '全部' || e.muscle === pickerMuscle)
+                .filter((e) => e.name.includes(pickerQuery.trim()))
+                .map((e) => (
+                  <button key={e.id} className="picker-item" onClick={() => addExercise(e.id)}>
+                    {e.name} <span className="muted">{e.muscle}</span>
+                  </button>
+                ))}
             </div>
           </div>
         ) : (

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore } from '../store'
+import { MUSCLE_ORDER, useStore } from '../store'
 import NumInput from '../components/NumInput'
 import type { Plan } from '../types'
 import { uid } from '../utils'
@@ -190,29 +190,44 @@ export default function PlansPage() {
         + 新建计划
       </button>
 
-      <h2>动作库</h2>
+      <h2>动作库（{data.exercises.length} 个）</h2>
       <div className="card">
-        {data.exercises.map((e) => (
-          <div className="library-row" key={e.id}>
-            <span>
-              {e.name} <span className="muted">{e.muscle}</span>
-            </span>
-            <button className="btn-ghost danger" onClick={() => removeExerciseFromLibrary(e.id)}>
-              删除
-            </button>
-          </div>
-        ))}
+        {[...MUSCLE_ORDER, '其他'].map((muscle) => {
+          const group = data.exercises.filter((e) =>
+            muscle === '其他' ? !MUSCLE_ORDER.includes(e.muscle) : e.muscle === muscle,
+          )
+          if (group.length === 0) return null
+          return (
+            <div key={muscle}>
+              <div className="library-group-title">
+                {muscle} <span className="muted">· {group.length}</span>
+              </div>
+              {group.map((e) => (
+                <div className="library-row" key={e.id}>
+                  <span>{e.name}</span>
+                  <button className="btn-ghost danger" onClick={() => removeExerciseFromLibrary(e.id)}>
+                    删除
+                  </button>
+                </div>
+              ))}
+            </div>
+          )
+        })}
+        <div className="library-group-title">添加自定义动作</div>
         <div className="library-add">
           <input
             placeholder="动作名称"
             value={newExerciseName}
             onChange={(e) => setNewExerciseName(e.target.value)}
           />
-          <input
-            placeholder="部位（可选）"
-            value={newExerciseMuscle}
-            onChange={(e) => setNewExerciseMuscle(e.target.value)}
-          />
+          <select value={newExerciseMuscle} onChange={(e) => setNewExerciseMuscle(e.target.value)}>
+            <option value="">部位…</option>
+            {MUSCLE_ORDER.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
           <button className="btn-primary" onClick={addExerciseToLibrary}>
             添加
           </button>

@@ -38,6 +38,14 @@ try {
   if (!(await warmBtn.evaluate((el) => el.classList.contains('active')))) throw new Error('热身标记失败')
   await warmBtn.click()
 
+  // 2.7 动作选择器：搜索筛选可用
+  await page.locator('button:has-text("添加动作")').click()
+  await page.waitForSelector('.picker-search')
+  await page.locator('.picker-search').fill('卧推')
+  const pickCount = await page.locator('.picker-item').count()
+  if (pickCount === 0 || pickCount > 10) throw new Error('动作搜索筛选异常: ' + pickCount)
+  await page.locator('.card button:has-text("取消")').click()
+
   // 3. 完成第一组 → 出现组间休息计时条 + PR 新纪录提示
   await page.locator('.check-btn').first().click()
   await page.waitForSelector('.rest-bar')
