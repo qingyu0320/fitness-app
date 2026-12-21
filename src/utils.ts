@@ -4,9 +4,9 @@ export function uid(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 }
 
-/** 单组训练容量 = 重量 × 次数（只计已完成组） */
+/** 单组训练容量 = 重量 × 次数（只计已完成的正式组，热身组不计） */
 export function setVolume(s: SetEntry): number {
-  return s.done ? s.weight * s.reps : 0
+  return s.done && !s.warmup ? s.weight * s.reps : 0
 }
 
 export function exerciseVolume(e: LoggedExercise): number {
@@ -17,8 +17,43 @@ export function sessionVolume(session: WorkoutSession): number {
   return session.exercises.reduce((sum, e) => sum + exerciseVolume(e), 0)
 }
 
+/** 正式组数（不含热身组） */
 export function sessionDoneSets(session: WorkoutSession): number {
-  return session.exercises.reduce((sum, e) => sum + e.sets.filter((s) => s.done).length, 0)
+  return session.exercises.reduce(
+    (sum, e) => sum + e.sets.filter((s) => s.done && !s.warmup).length,
+    0,
+  )
+}
+
+/**
+ * 自动带出上次训练中该动作第 setIndex 组的重量/次数（含热身标记）。
+ * 上次该组没完成则回退到最后一组完成的数据；从未练过返回 null。
+ */
+export function lastSetFor(sessions: WorkoutSession[], exerciseId: string, setIndex: number): SetEntry | null {
+  const sorted = [...sessions].sort((a, b) => b.date.localeCompare(a.date))
+  for (const s of sorted) {
+    const ex = s.exercises.find((e) => e.exerciseId === exerciseId)
+    if (!ex) continue
+    const doneSets = ex.sets.filter((x) => x.done)
+    if (doneSets.length === 0) continue
+    const entry = doneSets[setIndex] ?? doneSets[doneSets.length - 1]
+    return { ...entry, done: false }
+  }
+  return null
+}
+
+/** 某动作的历史最大重量（正式组），0 表示无记录 */
+export function exerciseBest(sessions: WorkoutSession[], exerciseId: string): number {
+  let best = 0
+  for (const s of sessions) {
+    for (const e of s.exercises) {
+      if (e.exerciseId !== exerciseId) continue
+      for (const x of e.sets) {
+        if (x.done && !x.warmup && x.weight > best) best = x.weight
+      }
+    }
+  }
+  return best
 }
 
 /** 所在周的周一日期，格式 YYYY-MM-DD */

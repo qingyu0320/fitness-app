@@ -9,6 +9,8 @@ export interface PlanExercise {
   sets: number
   reps: number
   weight: number
+  /** 组间休息秒数，缺省用全局设置 */
+  restSec?: number
 }
 
 export interface Plan {
@@ -21,12 +23,16 @@ export interface SetEntry {
   weight: number
   reps: number
   done: boolean
+  /** 热身组：不计入训练容量 */
+  warmup?: boolean
 }
 
 export interface LoggedExercise {
   exerciseId: string
   name: string
   sets: SetEntry[]
+  /** 组间休息秒数，缺省用全局设置 */
+  restSec?: number
 }
 
 export interface WorkoutSession {
@@ -36,6 +42,8 @@ export interface WorkoutSession {
   planName: string
   exercises: LoggedExercise[]
   durationSec: number
+  /** 补录的历史训练 */
+  backfill?: boolean
 }
 
 export interface Settings {

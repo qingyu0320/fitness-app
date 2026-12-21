@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useStore } from '../store'
-import { compact, recentWeeks, sessionVolume, streakDays, weekKey } from '../utils'
+import { compact, exerciseBest, recentWeeks, sessionVolume, streakDays, weekKey } from '../utils'
 
 const tooltipStyle = {
   background: 'var(--surface-1)',
@@ -126,6 +126,30 @@ export default function StatsPage() {
             <span className="stat-unit">天</span>
           </div>
         </div>
+      </div>
+
+      <div className="card">
+        <div className="chart-title">个人记录（PR）</div>
+        <div className="chart-sub">每个动作的历史最大重量（正式组）</div>
+        {(() => {
+          const prs = data.exercises
+            .map((e) => ({ name: e.name, muscle: e.muscle, best: exerciseBest(sessions, e.id) }))
+            .filter((x) => x.best > 0)
+            .sort((a, b) => b.best - a.best)
+          if (prs.length === 0) return <p className="muted">还没有正式组记录。</p>
+          return (
+            <div className="pr-list">
+              {prs.map((p) => (
+                <div className="pr-row" key={p.name}>
+                  <span>
+                    {p.name} <span className="muted">{p.muscle}</span>
+                  </span>
+                  <span className="pr-weight">🏆 {p.best} kg</span>
+                </div>
+              ))}
+            </div>
+          )
+        })()}
       </div>
 
       <div className="card chart-card">

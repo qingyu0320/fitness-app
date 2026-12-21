@@ -143,8 +143,10 @@ export default function HistoryPage() {
                 <div>
                   <div className="exercise-name">{s.planName}</div>
                   <div className="muted">
-                    {formatDate(s.date)} · {formatDuration(s.durationSec)} · {sessionDoneSets(s)} 组 ·{' '}
+                    {formatDate(s.date)}
+                    {s.durationSec > 0 && ` · ${formatDuration(s.durationSec)}`} · {sessionDoneSets(s)} 组 ·{' '}
                     {Math.round(sessionVolume(s))} kg
+                    {s.backfill && ' · 补录'}
                   </div>
                 </div>
                 <button className="btn-ghost danger" onClick={() => removeSession(s)}>
@@ -157,7 +159,7 @@ export default function HistoryPage() {
                     <strong>{e.name}</strong>：
                     {e.sets
                       .filter((x) => x.done)
-                      .map((x) => `${x.weight}kg×${x.reps}`)
+                      .map((x) => `${x.warmup ? '热身 ' : ''}${x.weight}kg×${x.reps}`)
                       .join('，') || '未完成组'}
                   </div>
                 </div>

@@ -135,6 +135,22 @@ export default function PlansPage() {
                         }
                       />
                     </label>
+                    <label>
+                      休息(s)
+                      <NumInput
+                        value={pe.restSec ?? data.settings.restSeconds}
+                        inputMode="numeric"
+                        ariaLabel="组间休息秒数"
+                        onChange={(n) =>
+                          updatePlan(plan.id, (p) => ({
+                            ...p,
+                            exercises: p.exercises.map((x, i) =>
+                              i === idx ? { ...x, restSec: Math.max(0, Math.round(n)) } : x,
+                            ),
+                          }))
+                        }
+                      />
+                    </label>
                     <button
                       className="btn-ghost danger"
                       onClick={() =>

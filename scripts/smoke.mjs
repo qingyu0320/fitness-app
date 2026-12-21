@@ -32,15 +32,27 @@ try {
   await weightInput.fill('42.5')
   if ((await weightInput.inputValue()) !== '42.5') throw new Error('重量输入框无法覆盖输入')
 
-  // 3. 完成第一组 → 出现组间休息计时条
+  // 2.6 热身组标记可切换（还原，避免影响 PR 判定）
+  const warmBtn = page.locator('.warmup-btn').first()
+  await warmBtn.click()
+  if (!(await warmBtn.evaluate((el) => el.classList.contains('active')))) throw new Error('热身标记失败')
+  await warmBtn.click()
+
+  // 3. 完成第一组 → 出现组间休息计时条 + PR 新纪录提示
   await page.locator('.check-btn').first().click()
   await page.waitForSelector('.rest-bar')
+  await page.waitForSelector('text=新纪录')
   await page.screenshot({ path: `${OUT}/3-rest-timer.png` })
 
   // 4. 结束并保存训练
   await page.locator('button:has-text("结束并保存训练")').click()
   await page.waitForSelector('text=训练已保存')
   await page.screenshot({ path: `${OUT}/4-saved.png` })
+
+  // 4.5 补录训练入口
+  await page.locator('button:has-text("补录训练")').click()
+  await page.waitForSelector('input[type="date"]')
+  await page.locator('button:has-text("取消")').click()
 
   // 5. 训练记录页（日历形式）
   await page.locator('.tab-item:has-text("记录")').click()

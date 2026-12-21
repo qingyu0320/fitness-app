@@ -193,8 +193,8 @@ select {
 
 .set-grid {
   display: grid;
-  grid-template-columns: 32px 1fr 1fr 56px;
-  gap: 8px;
+  grid-template-columns: 28px 1fr 1fr 38px 52px;
+  gap: 6px;
   align-items: center;
 }
 
@@ -217,6 +217,41 @@ select {
 .set-done .set-no,
 .set-done input {
   opacity: 0.55;
+}
+
+.set-warmup input {
+  border-style: dashed;
+}
+
+.warmup-btn {
+  height: 38px;
+  border-radius: 10px;
+  border: 1.5px solid var(--baseline);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  padding: 0;
+}
+
+.warmup-btn.active {
+  background: var(--baseline);
+  border-color: var(--baseline);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.rest-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.rest-inline input {
+  width: 52px;
+  padding: 6px 4px;
+  text-align: center;
 }
 
 .check-btn {
@@ -503,6 +538,30 @@ select {
 
 .chart-card {
   gap: 4px;
+}
+
+.pr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pr-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.pr-row:last-child {
+  border-bottom: none;
+}
+
+.pr-weight {
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .chart-title {
