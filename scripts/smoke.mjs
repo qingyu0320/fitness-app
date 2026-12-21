@@ -13,6 +13,8 @@ page.on('console', (msg) => {
   if (msg.type() === 'error') errors.push(msg.text())
 })
 page.on('pageerror', (err) => errors.push(String(err)))
+// 确认/提示对话框自动接受（导出导入流程需要）
+page.on('dialog', (d) => d.accept())
 
 try {
   // 1. 今日页
@@ -57,8 +59,8 @@ try {
   await page.waitForSelector('text=训练已保存')
   await page.screenshot({ path: `${OUT}/4-saved.png` })
 
-  // 4.5 补录训练入口
-  await page.locator('button:has-text("补录训练")').click()
+  // 4.5 补记训练入口
+  await page.locator('button:has-text("补记训练")').click()
   await page.waitForSelector('input[type="date"]')
   await page.locator('button:has-text("取消")').click()
 
@@ -78,10 +80,21 @@ try {
   // 7. 计划页（动作库两级浏览：肌群 → 具体动作）
   await page.locator('.tab-item:has-text("计划")').click()
   await page.waitForSelector('text=动作库')
+  await page.waitForSelector('text=数据管理')
   await page.screenshot({ path: `${OUT}/7-plans.png` })
   await page.locator('.library-group-row').first().click()
   await page.waitForSelector('text=杠铃卧推')
   await page.screenshot({ path: `${OUT}/7b-plans-group.png` })
+
+  // 7c. 导出数据 → 导入数据（往返验证）
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('button:has-text("导出数据")').click(),
+  ])
+  const backupPath = `${OUT}/backup.json`
+  await download.saveAs(backupPath)
+  await page.locator('input[type="file"]').setInputFiles(backupPath)
+  await page.waitForSelector('text=导入成功')
 
   // 8. 暗色模式下的统计页
   await page.emulateMedia({ colorScheme: 'dark' })

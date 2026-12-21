@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { MUSCLE_ORDER, useStore } from '../store'
 import NumInput from '../components/NumInput'
-import type { Plan } from '../types'
-import { uid } from '../utils'
+import type { AppData, Plan } from '../types'
+import { isoDate, uid } from '../utils'
 
 export default function PlansPage() {
   const { data, setData } = useStore()
@@ -10,6 +10,40 @@ export default function PlansPage() {
   const [openMuscle, setOpenMuscle] = useState<string | null>(null)
   const [newExerciseName, setNewExerciseName] = useState('')
   const [newExerciseMuscle, setNewExerciseMuscle] = useState('')
+  const [dataMsg, setDataMsg] = useState('')
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const exportData = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `健身记录备份-${isoDate(new Date())}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const importData = async (file: File) => {
+    try {
+      const parsed = JSON.parse(await file.text()) as Partial<AppData>
+      if (!Array.isArray(parsed.exercises) || !Array.isArray(parsed.plans) || !Array.isArray(parsed.sessions)) {
+        setDataMsg('❌ 文件格式不正确：不是有效的健身记录备份文件')
+        return
+      }
+      if (!confirm('导入将覆盖当前所有数据（训练记录、计划、动作），确定继续吗？')) return
+      setData({
+        exercises: parsed.exercises,
+        plans: parsed.plans,
+        sessions: parsed.sessions,
+        settings: parsed.settings ?? { restSeconds: 90 },
+        draft: null,
+        dataVersion: parsed.dataVersion,
+      })
+      setDataMsg('✅ 导入成功！数据已恢复。')
+    } catch {
+      setDataMsg('❌ 导入失败：文件无法解析')
+    }
+  }
 
   const updatePlan = (planId: string, fn: (p: Plan) => Plan) => {
     setData((d) => ({ ...d, plans: d.plans.map((p) => (p.id === planId ? fn(p) : p)) }))
@@ -269,6 +303,31 @@ export default function PlansPage() {
             添加
           </button>
         </div>
+      </div>
+
+      <h2>数据管理</h2>
+      <div className="card">
+        <div className="muted">把训练数据备份为 JSON 文件，换手机或清理浏览器数据时可导入恢复。</div>
+        <div className="library-add">
+          <button className="btn-outline" onClick={exportData}>
+            导出数据
+          </button>
+          <button className="btn-outline" onClick={() => fileInputRef.current?.click()}>
+            导入数据
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              if (f) void importData(f)
+              e.target.value = ''
+            }}
+          />
+        </div>
+        {dataMsg && <div className="muted">{dataMsg}</div>}
       </div>
     </div>
   )

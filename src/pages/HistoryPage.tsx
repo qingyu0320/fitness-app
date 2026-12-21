@@ -146,7 +146,7 @@ export default function HistoryPage() {
                     {formatDate(s.date)}
                     {s.durationSec > 0 && ` · ${formatDuration(s.durationSec)}`} · {sessionDoneSets(s)} 组 ·{' '}
                     {Math.round(sessionVolume(s))} kg
-                    {s.backfill && ' · 补录'}
+                    {s.backfill && ' · 补记'}
                   </div>
                 </div>
                 <button className="btn-ghost danger" onClick={() => removeSession(s)}>

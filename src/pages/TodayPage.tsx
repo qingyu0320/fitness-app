@@ -200,7 +200,7 @@ export default function TodayPage() {
           <div>
             <div className="active-title">{draft.planName}</div>
             <div className="muted">
-              {draft.backfill ? `补录 ${isoDate(new Date(draft.date))}` : `已进行 ${formatDuration(elapsed)}`}
+              {draft.backfill ? `补记 ${isoDate(new Date(draft.date))}` : `已进行 ${formatDuration(elapsed)}`}
             </div>
           </div>
           <div className="active-volume">
@@ -360,7 +360,7 @@ export default function TodayPage() {
         <div className="card">
           <div className="exercise-header">
             <div className="exercise-name">
-              补录训练 <span className="muted">· {backfillDate}</span>
+              补记训练 <span className="muted">· {backfillDate}</span>
             </div>
             <button className="btn-ghost" onClick={() => setBackfillOpen(false)}>
               取消
@@ -385,7 +385,7 @@ export default function TodayPage() {
         </div>
       ) : (
         <button className="btn-outline" onClick={() => setBackfillOpen(true)}>
-          补录训练（记之前的日子）
+          补记训练
         </button>
       )}
     </div>
