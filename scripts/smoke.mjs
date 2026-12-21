@@ -25,6 +25,13 @@ try {
   await page.waitForSelector('text=结束并保存训练')
   await page.screenshot({ path: `${OUT}/2-workout.png` })
 
+  // 2.5 数字输入可清空可覆盖（回归测试：不能被 0 卡住）
+  const weightInput = page.locator('.set-grid input').first()
+  await weightInput.fill('')
+  if ((await weightInput.inputValue()) !== '') throw new Error('重量输入框无法清空')
+  await weightInput.fill('42.5')
+  if ((await weightInput.inputValue()) !== '42.5') throw new Error('重量输入框无法覆盖输入')
+
   // 3. 完成第一组 → 出现组间休息计时条
   await page.locator('.check-btn').first().click()
   await page.waitForSelector('.rest-bar')
@@ -35,9 +42,11 @@ try {
   await page.waitForSelector('text=训练已保存')
   await page.screenshot({ path: `${OUT}/4-saved.png` })
 
-  // 5. 训练记录页
+  // 5. 训练记录页（日历形式）
   await page.locator('.tab-item:has-text("记录")').click()
-  await page.waitForSelector('text=推日')
+  await page.waitForSelector('text=训练日历')
+  await page.locator('.day-cell.has-session').first().click()
+  await page.waitForSelector('text=训练详情')
   await page.screenshot({ path: `${OUT}/5-history.png` })
 
   // 6. 统计页（图表）

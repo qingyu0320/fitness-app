@@ -47,7 +47,7 @@ export function recentWeeks(n: number, from = new Date()): string[] {
 
 /** 连续打卡天数：从今天或昨天往前数有训练的天数 */
 export function streakDays(sessions: WorkoutSession[]): number {
-  const days = new Set(sessions.map((s) => s.date.slice(0, 10)))
+  const days = new Set(sessions.map((s) => isoDate(new Date(s.date))))
   if (days.size === 0) return 0
   const cursor = new Date()
   cursor.setHours(0, 0, 0, 0)

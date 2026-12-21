@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
+import NumInput from '../components/NumInput'
 import type { Plan } from '../types'
 import { uid } from '../utils'
 
@@ -88,15 +89,15 @@ export default function PlansPage() {
                     </select>
                     <label>
                       组
-                      <input
-                        type="number"
-                        min="1"
+                      <NumInput
                         value={pe.sets}
-                        onChange={(e) =>
+                        inputMode="numeric"
+                        ariaLabel="组数"
+                        onChange={(n) =>
                           updatePlan(plan.id, (p) => ({
                             ...p,
                             exercises: p.exercises.map((x, i) =>
-                              i === idx ? { ...x, sets: Math.max(1, Number(e.target.value) || 1) } : x,
+                              i === idx ? { ...x, sets: Math.max(1, Math.round(n)) } : x,
                             ),
                           }))
                         }
@@ -104,15 +105,15 @@ export default function PlansPage() {
                     </label>
                     <label>
                       次
-                      <input
-                        type="number"
-                        min="1"
+                      <NumInput
                         value={pe.reps}
-                        onChange={(e) =>
+                        inputMode="numeric"
+                        ariaLabel="次数"
+                        onChange={(n) =>
                           updatePlan(plan.id, (p) => ({
                             ...p,
                             exercises: p.exercises.map((x, i) =>
-                              i === idx ? { ...x, reps: Math.max(1, Number(e.target.value) || 1) } : x,
+                              i === idx ? { ...x, reps: Math.max(1, Math.round(n)) } : x,
                             ),
                           }))
                         }
@@ -120,16 +121,15 @@ export default function PlansPage() {
                     </label>
                     <label>
                       kg
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.5"
+                      <NumInput
                         value={pe.weight}
-                        onChange={(e) =>
+                        inputMode="decimal"
+                        ariaLabel="重量"
+                        onChange={(n) =>
                           updatePlan(plan.id, (p) => ({
                             ...p,
                             exercises: p.exercises.map((x, i) =>
-                              i === idx ? { ...x, weight: Number(e.target.value) || 0 } : x,
+                              i === idx ? { ...x, weight: Math.max(0, n) } : x,
                             ),
                           }))
                         }

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { useRestTimer } from '../restTimer'
+import NumInput from '../components/NumInput'
 import type { LoggedExercise, Plan, SetEntry, WorkoutSession } from '../types'
-import { exerciseVolume, formatDuration, sessionVolume, uid } from '../utils'
+import { formatDuration, sessionVolume, uid } from '../utils'
 
 export default function TodayPage() {
   const { data, setData } = useStore()
@@ -148,10 +149,7 @@ export default function TodayPage() {
         {draft.exercises.map((ex, exIdx) => (
           <div className="card" key={exIdx}>
             <div className="exercise-header">
-              <div className="exercise-name">
-                {ex.name}
-                <span className="muted"> · {Math.round(exerciseVolume(ex))} kg</span>
-              </div>
+              <div className="exercise-name">{ex.name}</div>
               <button className="btn-ghost danger" onClick={() => removeExercise(exIdx)}>
                 删除
               </button>
@@ -165,20 +163,17 @@ export default function TodayPage() {
             {ex.sets.map((s, setIdx) => (
               <div className={`set-grid ${s.done ? 'set-done' : ''}`} key={setIdx}>
                 <span className="set-no">{setIdx + 1}</span>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.5"
+                <NumInput
                   value={s.weight}
-                  onChange={(e) => updateSet(exIdx, setIdx, { weight: Number(e.target.value) || 0 })}
+                  inputMode="decimal"
+                  ariaLabel={`第${setIdx + 1}组重量`}
+                  onChange={(n) => updateSet(exIdx, setIdx, { weight: n })}
                 />
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min="0"
+                <NumInput
                   value={s.reps}
-                  onChange={(e) => updateSet(exIdx, setIdx, { reps: Number(e.target.value) || 0 })}
+                  inputMode="numeric"
+                  ariaLabel={`第${setIdx + 1}组次数`}
+                  onChange={(n) => updateSet(exIdx, setIdx, { reps: n })}
                 />
                 <button
                   className={`check-btn ${s.done ? 'checked' : ''}`}
