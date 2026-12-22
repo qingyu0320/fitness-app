@@ -20,12 +20,12 @@ try {
   // 1. 今日页
   await page.goto(BASE)
   await page.waitForSelector('text=开始训练')
-  await page.screenshot({ path: `${OUT}/1-today.png` })
+  await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/1-today.png` })
 
   // 2. 从计划开始训练
   await page.locator('button:has-text("开始")').first().click()
   await page.waitForSelector('text=结束并保存训练')
-  await page.screenshot({ path: `${OUT}/2-workout.png` })
+  await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/2-workout.png` })
 
   // 2.5 数字输入可清空可覆盖（回归测试：不能被 0 卡住）
   const weightInput = page.locator('.set-grid input').first()
@@ -52,12 +52,12 @@ try {
   await page.locator('.check-btn').first().click()
   await page.waitForSelector('.rest-bar')
   await page.waitForSelector('text=新纪录')
-  await page.screenshot({ path: `${OUT}/3-rest-timer.png` })
+  await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/3-rest-timer.png` })
 
   // 4. 结束并保存训练
   await page.locator('button:has-text("结束并保存训练")').click()
   await page.waitForSelector('text=训练已保存')
-  await page.screenshot({ path: `${OUT}/4-saved.png` })
+  await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/4-saved.png` })
 
   // 4.5 补记训练入口
   await page.locator('button:has-text("补记训练")').click()
@@ -69,22 +69,22 @@ try {
   await page.waitForSelector('text=训练日历')
   await page.locator('.day-cell.has-session').first().click()
   await page.waitForSelector('text=训练详情')
-  await page.screenshot({ path: `${OUT}/5-history.png` })
+  await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/5-history.png` })
 
   // 6. 统计页（图表）
   await page.locator('.tab-item:has-text("统计")').click()
   await page.waitForSelector('text=每周训练容量')
   await page.waitForTimeout(600) // 等图表动画稳定
-  await page.screenshot({ path: `${OUT}/6-stats.png` })
+  await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/6-stats.png` })
 
   // 7. 计划页（动作库两级浏览：肌群 → 具体动作）
   await page.locator('.tab-item:has-text("计划")').click()
   await page.waitForSelector('text=动作库')
   await page.waitForSelector('text=数据管理')
-  await page.screenshot({ path: `${OUT}/7-plans.png` })
+  await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/7-plans.png` })
   await page.locator('.library-group-row').first().click()
   await page.waitForSelector('text=杠铃卧推')
-  await page.screenshot({ path: `${OUT}/7b-plans-group.png` })
+  await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/7b-plans-group.png` })
 
   // 7c. 导出数据 → 导入数据（往返验证）
   const [download] = await Promise.all([
@@ -101,14 +101,14 @@ try {
   await page.locator('.tab-item:has-text("统计")').click()
   await page.waitForSelector('text=每周训练容量')
   await page.waitForTimeout(600)
-  await page.screenshot({ path: `${OUT}/8-stats-dark.png` })
+  await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/8-stats-dark.png` })
   await page.emulateMedia({ colorScheme: 'light' })
 
   console.log('console errors:', errors.length ? errors : 'none')
   if (errors.length) throw new Error('console errors found')
   console.log('SMOKE OK')
 } catch (e) {
-  await page.screenshot({ path: `${OUT}/fail.png` }).catch(() => {})
+  await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/fail.png` }).catch(() => {})
   console.error('SMOKE FAILED:', e.message)
   console.error('console errors so far:', errors)
   process.exitCode = 1

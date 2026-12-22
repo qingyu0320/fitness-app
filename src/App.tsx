@@ -8,11 +8,56 @@ import StatsPage from './pages/StatsPage'
 
 type Tab = 'today' | 'history' | 'plans' | 'stats'
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'today', label: '今日', icon: '🏋️' },
-  { id: 'history', label: '记录', icon: '📋' },
-  { id: 'plans', label: '计划', icon: '🗂️' },
-  { id: 'stats', label: '统计', icon: '📈' },
+const iconProps = {
+  width: 22,
+  height: 22,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+}
+
+function DumbbellIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11" />
+    </svg>
+  )
+}
+
+function CalendarIcon() {
+  return (
+    <svg {...iconProps}>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+      <path d="M3.5 10h17M8.5 3v4M15.5 3v4" />
+    </svg>
+  )
+}
+
+function PlanIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M9 6h11M9 12h11M9 18h11" />
+      <path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+    </svg>
+  )
+}
+
+function ChartIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M4 20V13M9.5 20V8M15 20v-9M20.5 20V5M2.5 20h20" />
+    </svg>
+  )
+}
+
+const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
+  { id: 'today', label: '今日', icon: <DumbbellIcon /> },
+  { id: 'history', label: '记录', icon: <CalendarIcon /> },
+  { id: 'plans', label: '计划', icon: <PlanIcon /> },
+  { id: 'stats', label: '统计', icon: <ChartIcon /> },
 ]
 
 function Shell() {
@@ -22,6 +67,11 @@ function Shell() {
   return (
     <div className="app">
       <header className="app-header">
+        <div className="header-logo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+            <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11" />
+          </svg>
+        </div>
         <h1>健身记录</h1>
         {data.draft && <span className="badge">训练中</span>}
       </header>

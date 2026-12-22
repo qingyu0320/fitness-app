@@ -5,6 +5,8 @@ import { formatCountdown } from './utils'
 interface RestTimerValue {
   /** 当前剩余秒数，null 表示计时器未运行 */
   remaining: number | null
+  /** 本轮总秒数（用于进度环） */
+  total: number
   paused: boolean
   startRest: (seconds: number) => void
   pause: () => void
@@ -34,6 +36,7 @@ function beep() {
 
 export function RestTimerProvider({ children }: { children: ReactNode }) {
   const [remaining, setRemaining] = useState<number | null>(null)
+  const [total, setTotal] = useState(90)
   const [paused, setPaused] = useState(false)
   const remainingRef = useRef<number | null>(null)
   remainingRef.current = remaining
@@ -58,16 +61,21 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
 
   const startRest = useCallback((seconds: number) => {
     setPaused(false)
+    setTotal(seconds)
     setRemaining(seconds)
   }, [])
 
   const value: RestTimerValue = {
     remaining,
+    total,
     paused,
     startRest,
     pause: () => setPaused(true),
     resume: () => setPaused(false),
-    addTime: (seconds: number) => setRemaining((r) => (r === null ? null : r + seconds)),
+    addTime: (seconds: number) => {
+      setTotal((t) => Math.max(t, (remainingRef.current ?? 0) + seconds))
+      setRemaining((r) => (r === null ? null : r + seconds))
+    },
     stop: () => {
       setRemaining(null)
       setPaused(false)
@@ -84,13 +92,32 @@ export function useRestTimer(): RestTimerValue {
 }
 
 export function RestTimerBar() {
-  const { remaining, paused, pause, resume, addTime, stop } = useRestTimer()
+  const { remaining, total, paused, pause, resume, addTime, stop } = useRestTimer()
   if (remaining === null) return null
+
+  // 进度环
+  const r = 18
+  const circumference = 2 * Math.PI * r
+  const progress = total > 0 ? Math.min(1, remaining / total) : 0
+  const offset = circumference * (1 - progress)
 
   return (
     <div className="rest-bar" role="status" aria-live="polite">
-      <div className="rest-bar-label">组间休息</div>
-      <div className="rest-bar-time">{formatCountdown(remaining)}</div>
+      <svg className="rest-ring" width="44" height="44" viewBox="0 0 44 44">
+        <circle className="ring-track" cx="22" cy="22" r={r} />
+        <circle
+          className="ring-progress"
+          cx="22"
+          cy="22"
+          r={r}
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+        />
+      </svg>
+      <div>
+        <div className="rest-bar-label">组间休息</div>
+        <div className="rest-bar-time">{formatCountdown(remaining)}</div>
+      </div>
       <div className="rest-bar-actions">
         <button className="btn-ghost" onClick={() => (paused ? resume() : pause())}>
           {paused ? '继续' : '暂停'}

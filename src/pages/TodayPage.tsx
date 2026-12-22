@@ -268,7 +268,7 @@ export default function TodayPage() {
                 </button>
               </div>
             ))}
-            <button className="btn-ghost" onClick={() => addSet(exIdx)}>
+            <button className="btn-soft" onClick={() => addSet(exIdx)}>
               + 加一组
             </button>
           </div>
@@ -346,6 +346,15 @@ export default function TodayPage() {
           <div>
             <div className="exercise-name">{plan.name}</div>
             <div className="muted">{plan.exercises.length} 个动作</div>
+            <div className="plan-muscles">
+              {[...new Set(plan.exercises.map((pe) => data.exercises.find((e) => e.id === pe.exerciseId)?.muscle ?? '其他'))].map(
+                (m) => (
+                  <span className="plan-muscle-tag" key={m}>
+                    {m}
+                  </span>
+                ),
+              )}
+            </div>
           </div>
           <button className="btn-primary" onClick={() => startFromPlan(plan)}>
             开始
