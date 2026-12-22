@@ -86,6 +86,15 @@ try {
   await page.waitForSelector('text=杠铃卧推')
   await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/7b-plans-group.png` })
 
+  // 7d. 计划卡片：点击查看模式（名字不可编辑），点编辑才出现输入框
+  await page.locator('.plan-card-clickable').first().click()
+  await page.waitForSelector('.plan-view')
+  if ((await page.locator('.plan-name-input').count()) > 0) throw new Error('查看模式不应出现名字输入框')
+  await page.locator('.plan-card-clickable').first().locator('button:has-text("编辑")').click()
+  await page.waitForSelector('.plan-name-input')
+  await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/7c-plan-edit.png` })
+  await page.locator('button:has-text("完成")').click()
+
   // 7c. 导出数据 → 导入数据（往返验证）
   const [download] = await Promise.all([
     page.waitForEvent('download'),

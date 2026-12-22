@@ -1,7 +1,17 @@
+/** 动作的默认设置：在计划中修改后自动记忆，添加到计划时作为默认值（动作库界面不展示） */
+export interface ExerciseDefaults {
+  sets: number
+  reps: number
+  weight: number
+  restSec?: number
+  warmupSets?: number
+}
+
 export interface Exercise {
   id: string
   name: string
   muscle: string
+  defaults?: ExerciseDefaults
 }
 
 export interface PlanExercise {
@@ -11,6 +21,8 @@ export interface PlanExercise {
   weight: number
   /** 组间休息秒数，缺省用全局设置 */
   restSec?: number
+  /** 热身组数，正式组之前自动带出 */
+  warmupSets?: number
 }
 
 export interface Plan {

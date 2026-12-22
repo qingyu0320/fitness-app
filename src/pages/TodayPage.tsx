@@ -34,9 +34,13 @@ export default function TodayPage() {
   }, [draft])
 
   /** 生成一组的默认数据：优先上次实际训练的数据 */
-  const defaultSet = (exerciseId: string, setIndex: number, planDefault: { weight: number; reps: number }): SetEntry => {
+  const defaultSet = (
+    exerciseId: string,
+    setIndex: number,
+    planDefault: { weight: number; reps: number; warmup?: boolean },
+  ): SetEntry => {
     const last = lastSetFor(data.sessions, exerciseId, setIndex)
-    return last ?? { weight: planDefault.weight, reps: planDefault.reps, done: false }
+    return last ?? { weight: planDefault.weight, reps: planDefault.reps, done: false, warmup: planDefault.warmup }
   }
 
   const draftDate = (dateStr?: string): { iso: string; backfill: boolean } => {
@@ -50,13 +54,17 @@ export default function TodayPage() {
     const { iso, backfill } = draftDate(dateStr)
     const exercises: LoggedExercise[] = plan.exercises.map((pe) => {
       const ex = data.exercises.find((e) => e.id === pe.exerciseId)
+      const warmupSets = Array.from({ length: pe.warmupSets ?? 0 }, (_, i) =>
+        defaultSet(pe.exerciseId, i, { weight: pe.weight, reps: pe.reps, warmup: true }),
+      )
+      const workingSets = Array.from({ length: pe.sets }, (_, i) =>
+        defaultSet(pe.exerciseId, (pe.warmupSets ?? 0) + i, { weight: pe.weight, reps: pe.reps }),
+      )
       return {
         exerciseId: pe.exerciseId,
         name: ex?.name ?? '未知动作',
         restSec: pe.restSec ?? data.settings.restSeconds,
-        sets: Array.from({ length: pe.sets }, (_, i) =>
-          defaultSet(pe.exerciseId, i, { weight: pe.weight, reps: pe.reps }),
-        ),
+        sets: [...warmupSets, ...workingSets],
       }
     })
     setData((d) => ({

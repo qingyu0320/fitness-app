@@ -302,6 +302,31 @@ input::placeholder {
   align-items: center;
 }
 
+.card.plan-card-clickable {
+  cursor: pointer;
+}
+
+.plan-view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.plan-view-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.plan-view-row .exercise-name {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
 .plan-muscles {
   display: flex;
   flex-wrap: wrap;
