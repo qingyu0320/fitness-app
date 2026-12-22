@@ -53,12 +53,18 @@ try {
   if (pickCount === 0 || pickCount > 10) throw new Error('动作搜索筛选异常: ' + pickCount)
   await page.locator('.card button:has-text("取消")').click()
 
-  // 2.8 整体热身卡片：开始 → 结束 → 记录用时
+  // 2.8 整体热身卡片：开始 → 结束（时间置灰、按钮变"继续"）→ 继续可恢复计时
   await page.locator('.warmup-start').click()
-  await page.waitForSelector('.warmup-timer')
   await page.waitForTimeout(1200)
   await page.locator('.warmup-end').click()
-  await page.waitForSelector('text=热身用时')
+  await page.waitForSelector('.warmup-continue')
+  if (await page.locator('.warmup-timer').evaluate((el) => el.classList.contains('running')))
+    throw new Error('结束后计时应置灰')
+  if ((await page.locator('text=热身用时').count()) > 0) throw new Error('不应显示"热身用时"文案')
+  await page.locator('.warmup-continue').click()
+  await page.waitForSelector('.warmup-end')
+  await page.locator('.warmup-end').click()
+  await page.waitForSelector('.warmup-continue')
 
   // 3. 完成第一个正式组（跳过热身组）→ 出现组间休息计时条 + PR 新纪录提示
   await page.locator('.check-btn').nth(1).click()

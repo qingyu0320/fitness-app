@@ -302,13 +302,13 @@ input::placeholder {
 .warmup-card .warmup-timer {
   font-size: 22px;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
+  transition: color 0.2s ease;
 }
 
-.warmup-card .warmup-done {
-  font-size: 15px;
-  font-weight: 600;
+.warmup-card .warmup-timer.running {
+  color: var(--accent);
 }
 
 .plan-card {

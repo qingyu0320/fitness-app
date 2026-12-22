@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MUSCLE_ORDER, useStore } from '../store'
 import { useRestTimer } from '../restTimer'
 import NumInput from '../components/NumInput'
@@ -15,9 +15,11 @@ export default function TodayPage() {
   const [backfillDate, setBackfillDate] = useState(isoDate(new Date()))
   const [pickerQuery, setPickerQuery] = useState('')
   const [pickerMuscle, setPickerMuscle] = useState('全部')
-  /** 整体热身计时（区别于动作热身组） */
-  const [warmupStartTs, setWarmupStartTs] = useState<number | null>(null)
-  const [warmupElapsed, setWarmupElapsed] = useState(0)
+  /** 整体热身计时（区别于动作热身组）：累计秒数 + 是否在计时 */
+  const [warmupAcc, setWarmupAcc] = useState(0)
+  const [warmupRunning, setWarmupRunning] = useState(false)
+  const [warmupDisplay, setWarmupDisplay] = useState(0)
+  const warmupStartTsRef = useRef(0)
 
   const draft = data.draft
 
@@ -38,22 +40,24 @@ export default function TodayPage() {
 
   // 热身计时
   useEffect(() => {
-    if (warmupStartTs === null) return
-    const tick = () => setWarmupElapsed(Math.floor((Date.now() - warmupStartTs) / 1000))
+    if (!warmupRunning) return
+    const tick = () => setWarmupDisplay(warmupAcc + Math.floor((Date.now() - warmupStartTsRef.current) / 1000))
     tick()
     const timer = setInterval(tick, 1000)
     return () => clearInterval(timer)
-  }, [warmupStartTs])
+  }, [warmupRunning, warmupAcc])
 
   const startWarmup = () => {
-    setWarmupElapsed(0)
-    setWarmupStartTs(Date.now())
+    warmupStartTsRef.current = Date.now()
+    setWarmupRunning(true)
   }
 
   const endWarmup = () => {
-    const sec = warmupStartTs ? Math.floor((Date.now() - warmupStartTs) / 1000) : 0
-    setWarmupStartTs(null)
-    updateDraft((dr) => ({ ...dr, warmupSec: sec }))
+    const total = warmupAcc + Math.floor((Date.now() - warmupStartTsRef.current) / 1000)
+    setWarmupAcc(total)
+    setWarmupDisplay(total)
+    setWarmupRunning(false)
+    updateDraft((dr) => ({ ...dr, warmupSec: total }))
   }
 
   /** 生成一组的默认数据：优先上次实际训练的数据 */
@@ -205,9 +209,15 @@ export default function TodayPage() {
     setPickerOpen(false)
   }
 
+  const resetWarmup = () => {
+    setWarmupRunning(false)
+    setWarmupAcc(0)
+    setWarmupDisplay(0)
+  }
+
   const finishWorkout = () => {
     if (!draft) return
-    setWarmupStartTs(null)
+    resetWarmup()
     const doneSets = draft.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done && !s.warmup).length, 0)
     if (doneSets === 0 && !confirm('还没有完成任何正式组，确定要结束吗？')) return
     const saved: WorkoutSession = {
@@ -220,7 +230,7 @@ export default function TodayPage() {
 
   const discardWorkout = () => {
     if (!confirm('确定放弃这次训练？已记录的内容将丢失。')) return
-    setWarmupStartTs(null)
+    resetWarmup()
     setData((d) => ({ ...d, draft: null }))
   }
 
@@ -242,20 +252,17 @@ export default function TodayPage() {
         <div className="card warmup-card">
           <div className="exercise-header">
             <div className="exercise-name">🔥 热身</div>
-            {warmupStartTs !== null && <div className="warmup-timer">{formatDuration(warmupElapsed)}</div>}
+            <div className={`warmup-timer ${warmupRunning ? 'running' : ''}`}>{formatDuration(warmupDisplay)}</div>
           </div>
           <div className="muted">训练前的整体热身（跑步机、拉伸等），与动作的热身组不是一回事</div>
-          {warmupStartTs !== null ? (
+          {warmupRunning ? (
             <button className="btn-outline warmup-end" onClick={endWarmup}>
               结束
             </button>
-          ) : draft.warmupSec != null ? (
-            <>
-              <div className="warmup-done">热身用时 {formatDuration(draft.warmupSec)}</div>
-              <button className="btn-soft warmup-start" onClick={startWarmup}>
-                重新开始
-              </button>
-            </>
+          ) : warmupDisplay > 0 ? (
+            <button className="btn-soft warmup-continue" onClick={startWarmup}>
+              继续
+            </button>
           ) : (
             <button className="btn-primary warmup-start" onClick={startWarmup}>
               开始
