@@ -34,10 +34,11 @@ try {
   await weightInput.fill('42.5')
   if ((await weightInput.inputValue()) !== '42.5') throw new Error('重量输入框无法覆盖输入')
 
-  // 2.6 热身组标记可切换（还原，避免影响 PR 判定）
+  // 2.6 热身组标记可切换（切换后还原）
   const warmBtn = page.locator('.warmup-btn').first()
+  const wasWarm = await warmBtn.evaluate((el) => el.classList.contains('active'))
   await warmBtn.click()
-  if (!(await warmBtn.evaluate((el) => el.classList.contains('active')))) throw new Error('热身标记失败')
+  if ((await warmBtn.evaluate((el) => el.classList.contains('active'))) === wasWarm) throw new Error('热身标记切换失败')
   await warmBtn.click()
 
   // 2.7 动作选择器：搜索筛选可用
@@ -48,8 +49,8 @@ try {
   if (pickCount === 0 || pickCount > 10) throw new Error('动作搜索筛选异常: ' + pickCount)
   await page.locator('.card button:has-text("取消")').click()
 
-  // 3. 完成第一组 → 出现组间休息计时条 + PR 新纪录提示
-  await page.locator('.check-btn').first().click()
+  // 3. 完成第一个正式组（跳过热身组）→ 出现组间休息计时条 + PR 新纪录提示
+  await page.locator('.check-btn').nth(1).click()
   await page.waitForSelector('.rest-bar')
   await page.waitForSelector('text=新纪录')
   await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/3-rest-timer.png` })

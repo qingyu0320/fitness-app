@@ -4,7 +4,9 @@ import type { AppData, Exercise } from './types'
 
 const STORAGE_KEY = 'fitness-app-data-v1'
 /** 种子数据版本：新增动作时 +1，启动时一次性合并到旧数据 */
-const SEED_VERSION = 2
+const SEED_VERSION = 3
+/** v3 起换用流行的分化训练计划，旧种子计划 id 退役（用户自建计划不受影响） */
+const RETIRED_PLAN_IDS = new Set(['plan-push', 'plan-pull', 'plan-legs', 'plan-core'])
 
 /** 动作库：81 个主流力量训练动作，按 6 大肌群分类（参考训记等健身 app 的动作库体系） */
 const SEED_EXERCISES: Exercise[] = [
@@ -105,49 +107,62 @@ function seedData(): AppData {
     exercises: SEED_EXERCISES,
     plans: [
       {
-        id: 'plan-push',
-        name: '推日（胸肩三头）',
+        id: 'plan-chest-triceps',
+        name: '胸 + 三头',
         exercises: [
-          { exerciseId: 'ex-bench', sets: 4, reps: 8, weight: 40 },
-          { exerciseId: 'ex-incline-db-press', sets: 3, reps: 10, weight: 20 },
-          { exerciseId: 'ex-db-fly', sets: 3, reps: 12, weight: 12 },
-          { exerciseId: 'ex-ohp', sets: 3, reps: 10, weight: 25 },
-          { exerciseId: 'ex-lateral-raise', sets: 3, reps: 15, weight: 8 },
-          { exerciseId: 'ex-tricep-pushdown', sets: 3, reps: 12, weight: 20 },
+          { exerciseId: 'ex-bench', sets: 4, reps: 8, weight: 40, restSec: 120, warmupSets: 1 },
+          { exerciseId: 'ex-incline-db-press', sets: 3, reps: 10, weight: 20, restSec: 90 },
+          { exerciseId: 'ex-butterfly', sets: 3, reps: 12, weight: 30, restSec: 60 },
+          { exerciseId: 'ex-db-fly', sets: 3, reps: 12, weight: 12, restSec: 60 },
+          { exerciseId: 'ex-tricep-pushdown', sets: 3, reps: 12, weight: 20, restSec: 60 },
+          { exerciseId: 'ex-skull-crusher', sets: 3, reps: 10, weight: 15, restSec: 60 },
         ],
       },
       {
-        id: 'plan-pull',
-        name: '拉日（背二头）',
+        id: 'plan-back-biceps',
+        name: '背 + 二头',
         exercises: [
-          { exerciseId: 'ex-deadlift', sets: 3, reps: 5, weight: 60 },
-          { exerciseId: 'ex-pullup', sets: 3, reps: 8, weight: 0 },
-          { exerciseId: 'ex-row', sets: 4, reps: 8, weight: 35 },
-          { exerciseId: 'ex-lat-pulldown', sets: 3, reps: 10, weight: 35 },
-          { exerciseId: 'ex-face-pull', sets: 3, reps: 15, weight: 15 },
-          { exerciseId: 'ex-barbell-curl', sets: 3, reps: 12, weight: 15 },
+          { exerciseId: 'ex-deadlift', sets: 3, reps: 5, weight: 60, restSec: 150, warmupSets: 1 },
+          { exerciseId: 'ex-pullup', sets: 3, reps: 8, weight: 0, restSec: 120 },
+          { exerciseId: 'ex-row', sets: 4, reps: 8, weight: 35, restSec: 120 },
+          { exerciseId: 'ex-lat-pulldown', sets: 3, reps: 10, weight: 35, restSec: 90 },
+          { exerciseId: 'ex-barbell-curl', sets: 3, reps: 12, weight: 15, restSec: 60 },
+          { exerciseId: 'ex-hammer-curl', sets: 3, reps: 12, weight: 10, restSec: 60 },
         ],
       },
       {
-        id: 'plan-legs',
-        name: '腿日',
+        id: 'plan-shoulder',
+        name: '肩',
         exercises: [
-          { exerciseId: 'ex-squat', sets: 4, reps: 6, weight: 50 },
-          { exerciseId: 'ex-leg-press', sets: 3, reps: 10, weight: 80 },
-          { exerciseId: 'ex-rdl', sets: 3, reps: 8, weight: 40 },
-          { exerciseId: 'ex-leg-extension', sets: 3, reps: 12, weight: 30 },
-          { exerciseId: 'ex-leg-curl', sets: 3, reps: 12, weight: 30 },
-          { exerciseId: 'ex-calf-raise', sets: 4, reps: 15, weight: 30 },
+          { exerciseId: 'ex-ohp', sets: 4, reps: 8, weight: 25, restSec: 120, warmupSets: 1 },
+          { exerciseId: 'ex-db-shoulder-press', sets: 3, reps: 10, weight: 16, restSec: 90 },
+          { exerciseId: 'ex-lateral-raise', sets: 4, reps: 12, weight: 8, restSec: 60 },
+          { exerciseId: 'ex-front-raise', sets: 3, reps: 12, weight: 8, restSec: 60 },
+          { exerciseId: 'ex-face-pull', sets: 3, reps: 15, weight: 15, restSec: 60 },
+          { exerciseId: 'ex-shrug', sets: 3, reps: 12, weight: 15, restSec: 60 },
         ],
       },
       {
-        id: 'plan-core',
-        name: '核心日（腹肌）',
+        id: 'plan-leg-day',
+        name: '腿',
         exercises: [
-          { exerciseId: 'ex-crunch', sets: 3, reps: 15, weight: 0 },
-          { exerciseId: 'ex-hanging-leg-raise', sets: 3, reps: 10, weight: 0 },
-          { exerciseId: 'ex-plank', sets: 3, reps: 60, weight: 0 },
-          { exerciseId: 'ex-russian-twist', sets: 3, reps: 20, weight: 5 },
+          { exerciseId: 'ex-squat', sets: 4, reps: 6, weight: 50, restSec: 150, warmupSets: 1 },
+          { exerciseId: 'ex-leg-press', sets: 3, reps: 10, weight: 80, restSec: 120 },
+          { exerciseId: 'ex-rdl', sets: 3, reps: 8, weight: 40, restSec: 120 },
+          { exerciseId: 'ex-leg-extension', sets: 3, reps: 12, weight: 30, restSec: 60 },
+          { exerciseId: 'ex-leg-curl', sets: 3, reps: 12, weight: 30, restSec: 60 },
+          { exerciseId: 'ex-calf-raise', sets: 4, reps: 15, weight: 30, restSec: 60 },
+        ],
+      },
+      {
+        id: 'plan-core-day',
+        name: '核心',
+        exercises: [
+          { exerciseId: 'ex-crunch', sets: 3, reps: 15, weight: 0, restSec: 60 },
+          { exerciseId: 'ex-hanging-leg-raise', sets: 3, reps: 10, weight: 0, restSec: 60 },
+          { exerciseId: 'ex-plank', sets: 3, reps: 60, weight: 0, restSec: 60 },
+          { exerciseId: 'ex-russian-twist', sets: 3, reps: 20, weight: 5, restSec: 60 },
+          { exerciseId: 'ex-ab-wheel', sets: 3, reps: 8, weight: 0, restSec: 60 },
         ],
       },
     ],
@@ -172,13 +187,20 @@ function mergeSeed(data: AppData): AppData {
     if (!exIds.has(s.id)) exercises.push(s)
   }
 
-  const plans = data.plans.map((p) => {
-    const seedPlan = seed.plans.find((sp) => sp.id === p.id)
-    if (!seedPlan) return p
-    const have = new Set(p.exercises.map((pe) => pe.exerciseId))
-    const additions = seedPlan.exercises.filter((pe) => !have.has(pe.exerciseId))
-    return additions.length ? { ...p, exercises: [...p.exercises, ...additions] } : p
-  })
+  // 计划：用户自建计划保留；退役的旧种子计划移除；同 id 计划补入新增动作；缺的种子计划补上
+  const plans = data.plans
+    .filter((p) => !RETIRED_PLAN_IDS.has(p.id))
+    .map((p) => {
+      const seedPlan = seed.plans.find((sp) => sp.id === p.id)
+      if (!seedPlan) return p
+      const have = new Set(p.exercises.map((pe) => pe.exerciseId))
+      const additions = seedPlan.exercises.filter((pe) => !have.has(pe.exerciseId))
+      return additions.length ? { ...p, exercises: [...p.exercises, ...additions] } : p
+    })
+  const planIds = new Set(plans.map((p) => p.id))
+  for (const sp of seed.plans) {
+    if (!planIds.has(sp.id)) plans.push(sp)
+  }
 
   return { ...data, exercises, plans, dataVersion: SEED_VERSION }
 }
