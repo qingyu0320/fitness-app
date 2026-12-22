@@ -12,8 +12,9 @@ dist
 dist-ssr
 *.local
 
-# 测试截图
+# 测试截图与临时文件
 scripts/screenshots
+.tmp_*
 
 # Editor directories and files
 .vscode/*
