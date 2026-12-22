@@ -3,7 +3,7 @@ import { MUSCLE_ORDER, useStore } from '../store'
 import { useRestTimer } from '../restTimer'
 import NumInput from '../components/NumInput'
 import type { LoggedExercise, Plan, SetEntry, WorkoutSession } from '../types'
-import { exerciseBest, formatDuration, isoDate, lastSetFor, sessionVolume, uid } from '../utils'
+import { exerciseBest, formatDuration, isoDate, lastSetFor, uid } from '../utils'
 
 export default function TodayPage() {
   const { data, setData } = useStore()
@@ -15,6 +15,9 @@ export default function TodayPage() {
   const [backfillDate, setBackfillDate] = useState(isoDate(new Date()))
   const [pickerQuery, setPickerQuery] = useState('')
   const [pickerMuscle, setPickerMuscle] = useState('全部')
+  /** 整体热身计时（区别于动作热身组） */
+  const [warmupStartTs, setWarmupStartTs] = useState<number | null>(null)
+  const [warmupElapsed, setWarmupElapsed] = useState(0)
 
   const draft = data.draft
 
@@ -32,6 +35,26 @@ export default function TodayPage() {
     const timer = setInterval(tick, 1000)
     return () => clearInterval(timer)
   }, [draft])
+
+  // 热身计时
+  useEffect(() => {
+    if (warmupStartTs === null) return
+    const tick = () => setWarmupElapsed(Math.floor((Date.now() - warmupStartTs) / 1000))
+    tick()
+    const timer = setInterval(tick, 1000)
+    return () => clearInterval(timer)
+  }, [warmupStartTs])
+
+  const startWarmup = () => {
+    setWarmupElapsed(0)
+    setWarmupStartTs(Date.now())
+  }
+
+  const endWarmup = () => {
+    const sec = warmupStartTs ? Math.floor((Date.now() - warmupStartTs) / 1000) : 0
+    setWarmupStartTs(null)
+    updateDraft((dr) => ({ ...dr, warmupSec: sec }))
+  }
 
   /** 生成一组的默认数据：优先上次实际训练的数据 */
   const defaultSet = (
@@ -184,6 +207,7 @@ export default function TodayPage() {
 
   const finishWorkout = () => {
     if (!draft) return
+    setWarmupStartTs(null)
     const doneSets = draft.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done && !s.warmup).length, 0)
     if (doneSets === 0 && !confirm('还没有完成任何正式组，确定要结束吗？')) return
     const saved: WorkoutSession = {
@@ -196,6 +220,7 @@ export default function TodayPage() {
 
   const discardWorkout = () => {
     if (!confirm('确定放弃这次训练？已记录的内容将丢失。')) return
+    setWarmupStartTs(null)
     setData((d) => ({ ...d, draft: null }))
   }
 
@@ -205,16 +230,37 @@ export default function TodayPage() {
       <div className="page">
         {toast && <div className="toast">{toast}</div>}
         <div className="card active-header">
-          <div>
-            <div className="active-title">{draft.planName}</div>
-            <div className="muted">
-              {draft.backfill ? `补记 ${isoDate(new Date(draft.date))}` : `已进行 ${formatDuration(elapsed)}`}
-            </div>
-          </div>
+          <div className="active-title">{draft.planName}</div>
           <div className="active-volume">
-            <div className="active-volume-value">{Math.round(sessionVolume(draft))}</div>
-            <div className="muted">容量 (kg)</div>
+            <div className={`active-volume-value ${draft.backfill ? 'small' : ''}`}>
+              {draft.backfill ? isoDate(new Date(draft.date)) : formatDuration(elapsed)}
+            </div>
+            <div className="muted">{draft.backfill ? '补记' : '已进行'}</div>
           </div>
+        </div>
+
+        <div className="card warmup-card">
+          <div className="exercise-header">
+            <div className="exercise-name">🔥 热身</div>
+            {warmupStartTs !== null && <div className="warmup-timer">{formatDuration(warmupElapsed)}</div>}
+          </div>
+          <div className="muted">训练前的整体热身（跑步机、拉伸等），与动作的热身组不是一回事</div>
+          {warmupStartTs !== null ? (
+            <button className="btn-outline warmup-end" onClick={endWarmup}>
+              结束
+            </button>
+          ) : draft.warmupSec != null ? (
+            <>
+              <div className="warmup-done">热身用时 {formatDuration(draft.warmupSec)}</div>
+              <button className="btn-soft warmup-start" onClick={startWarmup}>
+                重新开始
+              </button>
+            </>
+          ) : (
+            <button className="btn-primary warmup-start" onClick={startWarmup}>
+              开始
+            </button>
+          )}
         </div>
 
         {draft.exercises.map((ex, exIdx) => (
@@ -246,7 +292,7 @@ export default function TodayPage() {
             </div>
             {ex.sets.map((s, setIdx) => (
               <div className={`set-grid ${s.done ? 'set-done' : ''} ${s.warmup ? 'set-warmup' : ''}`} key={setIdx}>
-                <span className="set-no">{setIdx + 1}</span>
+                <span className="set-no">{s.warmup ? '热' : ex.sets.slice(0, setIdx).filter((x) => !x.warmup).length + 1}</span>
                 <NumInput
                   value={s.weight}
                   inputMode="decimal"

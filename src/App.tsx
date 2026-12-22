@@ -67,9 +67,15 @@ function Shell() {
   return (
     <div className="app">
       <header className="app-header">
+        {/* 与 app 图标完全一致：圆形平蓝底 + 白色扁 H 哑铃 */}
         <div className="header-logo">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-            <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11" />
+          <svg width="30" height="30" viewBox="0 0 512 512">
+            <circle cx="256" cy="256" r="236" fill="#257de0" />
+            <g fill="#ffffff">
+              <rect x="164" y="233" width="184" height="46" />
+              <rect x="82" y="169" width="82" height="174" />
+              <rect x="348" y="169" width="82" height="174" />
+            </g>
           </svg>
         </div>
         <h1>健身记录</h1>

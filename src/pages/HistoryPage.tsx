@@ -148,6 +148,7 @@ export default function HistoryPage() {
                     {Math.round(sessionVolume(s))} kg
                     {s.backfill && ' · 补记'}
                   </div>
+                  {s.warmupSec ? <div className="muted">🔥 整体热身 {formatDuration(s.warmupSec)}</div> : null}
                 </div>
                 <button className="btn-ghost danger" onClick={() => removeSession(s)}>
                   删除

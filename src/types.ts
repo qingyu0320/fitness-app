@@ -54,8 +54,10 @@ export interface WorkoutSession {
   planName: string
   exercises: LoggedExercise[]
   durationSec: number
-  /** 补录的历史训练 */
+  /** 补记的历史训练 */
   backfill?: boolean
+  /** 训练前整体热身用时（秒），区别于动作的热身组 */
+  warmupSec?: number
 }
 
 export interface Settings {

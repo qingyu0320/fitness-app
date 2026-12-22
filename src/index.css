@@ -156,13 +156,10 @@ input::placeholder {
 .header-logo {
   width: 30px;
   height: 30px;
-  border-radius: 9px;
-  background: var(--accent-gradient);
-  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: var(--shadow-accent);
+  flex-shrink: 0;
 }
 
 .badge {
@@ -294,6 +291,24 @@ input::placeholder {
   font-weight: 700;
   color: #fff;
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.active-volume-value.small {
+  font-size: 17px;
+}
+
+/* 训练前整体热身卡片 */
+.warmup-card .warmup-timer {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.warmup-card .warmup-done {
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .plan-card {

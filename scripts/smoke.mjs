@@ -27,6 +27,10 @@ try {
   await page.waitForSelector('text=结束并保存训练')
   await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/2-workout.png` })
 
+  // 2.4 热身组的组列显示"热"
+  const firstNo = (await page.locator('.set-no').first().textContent()).trim()
+  if (firstNo !== '热') throw new Error('热身组编号应显示"热"，实际: ' + firstNo)
+
   // 2.5 数字输入可清空可覆盖（回归测试：不能被 0 卡住）
   const weightInput = page.locator('.set-grid input').first()
   await weightInput.fill('')
@@ -48,6 +52,13 @@ try {
   const pickCount = await page.locator('.picker-item').count()
   if (pickCount === 0 || pickCount > 10) throw new Error('动作搜索筛选异常: ' + pickCount)
   await page.locator('.card button:has-text("取消")').click()
+
+  // 2.8 整体热身卡片：开始 → 结束 → 记录用时
+  await page.locator('.warmup-start').click()
+  await page.waitForSelector('.warmup-timer')
+  await page.waitForTimeout(1200)
+  await page.locator('.warmup-end').click()
+  await page.waitForSelector('text=热身用时')
 
   // 3. 完成第一个正式组（跳过热身组）→ 出现组间休息计时条 + PR 新纪录提示
   await page.locator('.check-btn').nth(1).click()
