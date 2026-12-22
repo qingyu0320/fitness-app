@@ -13,6 +13,10 @@ export default function PlansPage() {
   /** 正在编辑的计划 id（点"编辑"进入，名字和内容才可修改） */
   const [editPlanId, setEditPlanId] = useState<string | null>(null)
   const [openMuscle, setOpenMuscle] = useState<string | null>(null)
+  /** 打开"添加动作到此计划"搜索选择器的计划 id */
+  const [pickerPlanId, setPickerPlanId] = useState<string | null>(null)
+  const [pickerQuery, setPickerQuery] = useState('')
+  const [pickerMuscle, setPickerMuscle] = useState('全部')
   const [newExerciseName, setNewExerciseName] = useState('')
   const [newExerciseMuscle, setNewExerciseMuscle] = useState('')
   const [dataMsg, setDataMsg] = useState('')
@@ -289,22 +293,63 @@ export default function PlansPage() {
                     </div>
                   )
                 })}
-                <select
-                  className="add-to-plan"
-                  value=""
-                  onChange={(e) => {
-                    const exerciseId = e.target.value
-                    if (!exerciseId) return
-                    addExerciseToPlan(plan.id, exerciseId)
-                  }}
-                >
-                  <option value="">+ 添加动作到此计划…</option>
-                  {data.exercises.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.name}
-                    </option>
-                  ))}
-                </select>
+                {pickerPlanId === plan.id ? (
+                  <>
+                    <div className="exercise-header">
+                      <div className="exercise-name">添加动作到此计划</div>
+                      <button
+                        className="btn-ghost"
+                        onClick={() => {
+                          setPickerPlanId(null)
+                          setPickerQuery('')
+                          setPickerMuscle('全部')
+                        }}
+                      >
+                        取消
+                      </button>
+                    </div>
+                    <input
+                      className="picker-search"
+                      placeholder="搜索动作名称…"
+                      value={pickerQuery}
+                      onChange={(e) => setPickerQuery(e.target.value)}
+                    />
+                    <div className="chip-row">
+                      {['全部', ...MUSCLE_ORDER].map((m) => (
+                        <button
+                          key={m}
+                          className={`chip ${pickerMuscle === m ? 'active' : ''}`}
+                          onClick={() => setPickerMuscle(m)}
+                        >
+                          {m}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="picker-list">
+                      {data.exercises
+                        .filter((e) => pickerMuscle === '全部' || e.muscle === pickerMuscle)
+                        .filter((e) => e.name.includes(pickerQuery.trim()))
+                        .map((e) => (
+                          <button
+                            key={e.id}
+                            className="picker-item"
+                            onClick={() => {
+                              addExerciseToPlan(plan.id, e.id)
+                              setPickerPlanId(null)
+                              setPickerQuery('')
+                              setPickerMuscle('全部')
+                            }}
+                          >
+                            {e.name} <span className="muted">{e.muscle}</span>
+                          </button>
+                        ))}
+                    </div>
+                  </>
+                ) : (
+                  <button className="btn-soft" onClick={() => setPickerPlanId(plan.id)}>
+                    + 添加动作到此计划…
+                  </button>
+                )}
               </div>
             )}
           </div>

@@ -111,6 +111,16 @@ try {
   await page.locator('.plan-card-clickable').first().locator('button:has-text("编辑")').click()
   await page.waitForSelector('.plan-name-input')
   await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/7c-plan-edit.png` })
+
+  // 添加动作到此计划：搜索选择可用
+  const rowsBefore = await page.locator('.plan-exercise-row').count()
+  await page.locator('button:has-text("添加动作到此计划")').click()
+  await page.waitForSelector('.picker-search')
+  await page.locator('.picker-search').fill('深蹲')
+  if ((await page.locator('.picker-item').count()) === 0) throw new Error('计划动作搜索无结果')
+  await page.locator('.picker-item').first().click()
+  if ((await page.locator('.plan-exercise-row').count()) !== rowsBefore + 1) throw new Error('动作未添加到计划')
+
   await page.locator('button:has-text("完成")').click()
 
   // 7c. 导出数据 → 导入数据（往返验证）
