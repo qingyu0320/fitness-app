@@ -34,52 +34,111 @@ function beep() {
   }
 }
 
+/**
+ * 组间休息计时器。
+ * 剩余时间由"结束时间戳 - 当前时间"实时计算（而非每秒减一），
+ * 因此锁屏/切后台导致定时器停摆后，恢复时立即显示正确剩余时间。
+ */
 export function RestTimerProvider({ children }: { children: ReactNode }) {
-  const [remaining, setRemaining] = useState<number | null>(null)
   const [total, setTotal] = useState(90)
-  const [paused, setPaused] = useState(false)
-  const remainingRef = useRef<number | null>(null)
-  remainingRef.current = remaining
+  /** 计时中：结束时刻的时间戳；null 表示未在计时 */
+  const [endTs, setEndTs] = useState<number | null>(null)
+  /** 暂停时剩余秒数；null 表示未暂停 */
+  const [pausedLeft, setPausedLeft] = useState<number | null>(null)
+  const [display, setDisplay] = useState(0)
+  const endTsRef = useRef<number | null>(null)
+  endTsRef.current = endTs
 
-  const active = remaining !== null
+  const tick = useCallback(() => {
+    const end = endTsRef.current
+    if (end === null) return
+    const r = Math.max(0, Math.ceil((end - Date.now()) / 1000))
+    setDisplay(r)
+    if (r <= 0) {
+      endTsRef.current = null
+      setEndTs(null)
+      setDisplay(0)
+      beep()
+    }
+  }, [])
+
+  const active = endTs !== null
 
   useEffect(() => {
-    if (!active || paused) return
-    const timer = setInterval(() => {
-      const r = remainingRef.current
-      if (r === null) return
-      if (r <= 1) {
-        beep()
-        setRemaining(null)
-        setPaused(false)
-      } else {
-        setRemaining(r - 1)
-      }
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [active, paused])
+    if (!active) return
+    const timer = setInterval(tick, 500)
+    // 锁屏/切后台恢复可见时立即校正（定时器在后台可能被冻结）
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') tick()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [active, tick])
 
   const startRest = useCallback((seconds: number) => {
-    setPaused(false)
+    const end = Date.now() + seconds * 1000
+    endTsRef.current = end
     setTotal(seconds)
-    setRemaining(seconds)
+    setPausedLeft(null)
+    setEndTs(end)
+    setDisplay(seconds)
   }, [])
+
+  const pause = useCallback(() => {
+    const end = endTsRef.current
+    if (end === null) return
+    const r = Math.max(0, Math.ceil((end - Date.now()) / 1000))
+    endTsRef.current = null
+    setEndTs(null)
+    setPausedLeft(r)
+    setDisplay(r)
+  }, [])
+
+  const resume = useCallback(() => {
+    setPausedLeft((left) => {
+      if (left === null) return null
+      const end = Date.now() + left * 1000
+      endTsRef.current = end
+      setEndTs(end)
+      return null
+    })
+  }, [])
+
+  const addTime = useCallback((seconds: number) => {
+    if (endTsRef.current !== null) {
+      const end = endTsRef.current + seconds * 1000
+      endTsRef.current = end
+      setEndTs(end)
+      setDisplay((d) => d + seconds)
+      setTotal((t) => Math.max(t, t + seconds))
+    } else {
+      setPausedLeft((l) => (l === null ? null : l + seconds))
+      setDisplay((d) => d + seconds)
+      setTotal((t) => Math.max(t, t + seconds))
+    }
+  }, [])
+
+  const stop = useCallback(() => {
+    endTsRef.current = null
+    setEndTs(null)
+    setPausedLeft(null)
+    setDisplay(0)
+  }, [])
+
+  const remaining = endTs !== null ? display : pausedLeft
 
   const value: RestTimerValue = {
     remaining,
     total,
-    paused,
+    paused: pausedLeft !== null,
     startRest,
-    pause: () => setPaused(true),
-    resume: () => setPaused(false),
-    addTime: (seconds: number) => {
-      setTotal((t) => Math.max(t, (remainingRef.current ?? 0) + seconds))
-      setRemaining((r) => (r === null ? null : r + seconds))
-    },
-    stop: () => {
-      setRemaining(null)
-      setPaused(false)
-    },
+    pause,
+    resume,
+    addTime,
+    stop,
   }
 
   return <RestTimerContext.Provider value={value}>{children}</RestTimerContext.Provider>

@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { MUSCLE_ORDER, useStore } from '../store'
 import { useRestTimer } from '../restTimer'
 import NumInput from '../components/NumInput'
-import type { LoggedExercise, Plan, SetEntry, WorkoutSession } from '../types'
+import type { LoggedExercise, Plan, ScheduledWorkout, SetEntry, WorkoutSession } from '../types'
 import { exerciseBest, formatDuration, isoDate, lastSetFor, uid } from '../utils'
 
 export default function TodayPage() {
   const { data, setData } = useStore()
-  const { startRest } = useRestTimer()
+  const { startRest, stop: stopRest } = useRestTimer()
   const [elapsed, setElapsed] = useState(0)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [toast, setToast] = useState('')
@@ -79,14 +79,20 @@ export default function TodayPage() {
 
   const startFromPlan = (plan: Plan, dateStr?: string) => {
     const { iso, backfill } = draftDate(dateStr)
+    // 从计划开练：严格按计划的组数/重量/次数/热身结构生成（不被历史数据覆盖）
     const exercises: LoggedExercise[] = plan.exercises.map((pe) => {
       const ex = data.exercises.find((e) => e.id === pe.exerciseId)
-      const warmupSets = Array.from({ length: pe.warmupSets ?? 0 }, (_, i) =>
-        defaultSet(pe.exerciseId, i, { weight: pe.weight, reps: pe.reps, warmup: true }),
-      )
-      const workingSets = Array.from({ length: pe.sets }, (_, i) =>
-        defaultSet(pe.exerciseId, (pe.warmupSets ?? 0) + i, { weight: pe.weight, reps: pe.reps }),
-      )
+      const warmupSets = Array.from({ length: pe.warmupSets ?? 0 }, () => ({
+        weight: pe.weight,
+        reps: pe.reps,
+        done: false,
+        warmup: true,
+      }))
+      const workingSets = Array.from({ length: pe.sets }, () => ({
+        weight: pe.weight,
+        reps: pe.reps,
+        done: false,
+      }))
       return {
         exerciseId: pe.exerciseId,
         name: ex?.name ?? '未知动作',
@@ -139,6 +145,10 @@ export default function TodayPage() {
       ),
     }))
     if (nowDone) {
+      // 整个训练中第一次点击完成 → 自动结束热身环节
+      const doneCount =
+        data.draft?.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0) ?? 0
+      if (doneCount === 0 && warmupRunning) endWarmup()
       const restSec = data.draft?.exercises[exIdx]?.restSec ?? data.settings.restSeconds
       startRest(restSec)
     }
@@ -181,9 +191,22 @@ export default function TodayPage() {
       ...dr,
       exercises: dr.exercises.map((e, i) => {
         if (i !== exIdx) return e
-        const nextIdx = e.sets.length
-        return { ...e, sets: [...e.sets, defaultSet(e.exerciseId, nextIdx, { weight: 20, reps: 10 })] }
+        // 默认与上一组一致（重量/次数/热身标记）；没有上一组时用历史/计划默认值
+        const last = e.sets[e.sets.length - 1]
+        const next = last
+          ? { weight: last.weight, reps: last.reps, done: false, warmup: last.warmup }
+          : defaultSet(e.exerciseId, 0, { weight: 20, reps: 10 })
+        return { ...e, sets: [...e.sets, next] }
       }),
+    }))
+  }
+
+  const removeSet = (exIdx: number, setIdx: number) => {
+    updateDraft((dr) => ({
+      ...dr,
+      exercises: dr.exercises.map((e, i) =>
+        i !== exIdx ? e : { ...e, sets: e.sets.filter((_, j) => j !== setIdx) },
+      ),
     }))
   }
 
@@ -215,13 +238,35 @@ export default function TodayPage() {
     setWarmupDisplay(0)
   }
 
+  /** 从安排开始训练 */
+  const startFromSchedule = (s: ScheduledWorkout) => {
+    const exercises: LoggedExercise[] = s.exercises.map((e) => ({
+      ...e,
+      sets: e.sets.map((x) => ({ ...x, done: false })),
+    }))
+    setData((d) => ({
+      ...d,
+      draft: { id: uid(), date: new Date().toISOString(), planName: s.planName, exercises, durationSec: 0 },
+      schedules: d.schedules.filter((x) => x.id !== s.id),
+    }))
+  }
+
+  const cancelSchedule = (id: string) => {
+    setData((d) => ({ ...d, schedules: d.schedules.filter((x) => x.id !== id) }))
+  }
+
   const finishWorkout = () => {
     if (!draft) return
     resetWarmup()
+    stopRest()
     const doneSets = draft.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done && !s.warmup).length, 0)
     if (doneSets === 0 && !confirm('还没有完成任何正式组，确定要结束吗？')) return
     const saved: WorkoutSession = {
       ...draft,
+      // 只记录完成的组；没有任何完成组的动作不记录
+      exercises: draft.exercises
+        .map((e) => ({ ...e, sets: e.sets.filter((x) => x.done) }))
+        .filter((e) => e.sets.length > 0),
       durationSec: draft.backfill ? 0 : Math.floor((Date.now() - new Date(draft.date).getTime()) / 1000),
     }
     setData((d) => ({ ...d, sessions: [...d.sessions, saved], draft: null }))
@@ -231,6 +276,7 @@ export default function TodayPage() {
   const discardWorkout = () => {
     if (!confirm('确定放弃这次训练？已记录的内容将丢失。')) return
     resetWarmup()
+    stopRest()
     setData((d) => ({ ...d, draft: null }))
   }
 
@@ -296,6 +342,7 @@ export default function TodayPage() {
               <span>次数</span>
               <span>热</span>
               <span>完成</span>
+              <span />
             </div>
             {ex.sets.map((s, setIdx) => (
               <div className={`set-grid ${s.done ? 'set-done' : ''} ${s.warmup ? 'set-warmup' : ''}`} key={setIdx}>
@@ -326,6 +373,14 @@ export default function TodayPage() {
                   onClick={() => toggleSet(exIdx, setIdx)}
                 >
                   {s.done ? '✓' : ''}
+                </button>
+                <button
+                  className="del-btn"
+                  aria-label="删除这一组"
+                  title="删除这一组"
+                  onClick={() => removeSet(exIdx, setIdx)}
+                >
+                  ×
                 </button>
               </div>
             ))}
@@ -397,11 +452,29 @@ export default function TodayPage() {
   }
 
   // ---------- 开始训练 ----------
+  const todaySchedule = data.schedules.find((x) => x.date === isoDate(new Date()))
+
   return (
     <div className="page">
       {toast && <div className="toast">{toast}</div>}
-      <h2>开始训练</h2>
-      <p className="muted">选择一个训练计划，或直接开始自由训练。重量会自动填入你上次的数据。</p>
+
+      {todaySchedule && (
+        <div className="card today-schedule">
+          <div className="exercise-header">
+            <div>
+              <div className="exercise-name">📅 今日安排 · {todaySchedule.planName}</div>
+              <div className="muted">{todaySchedule.exercises.length} 个动作 · 之前安排好的</div>
+            </div>
+            <button className="btn-primary" onClick={() => startFromSchedule(todaySchedule)}>
+              开始
+            </button>
+          </div>
+          <button className="btn-ghost" onClick={() => cancelSchedule(todaySchedule.id)}>
+            取消安排
+          </button>
+        </div>
+      )}
+
       {data.plans.map((plan) => (
         <div className="card plan-card" key={plan.id}>
           <div>

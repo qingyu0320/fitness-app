@@ -372,8 +372,8 @@ input::placeholder {
 /* 组记录 */
 .set-grid {
   display: grid;
-  grid-template-columns: 30px 1fr 1fr 40px 46px;
-  gap: 8px;
+  grid-template-columns: 28px 1fr 1fr 36px 42px 28px;
+  gap: 6px;
   align-items: center;
 }
 
@@ -456,6 +456,24 @@ input::placeholder {
   border-color: transparent;
   box-shadow: var(--shadow-accent);
   animation: pop 0.25s ease;
+}
+
+.del-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 18px;
+  line-height: 1;
+  padding: 0;
+  justify-self: center;
+}
+
+.del-btn:active {
+  background: var(--fill);
+  color: var(--danger-text);
 }
 
 .rest-inline {
@@ -631,6 +649,26 @@ input::placeholder {
   color: var(--accent);
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* 提前安排的训练：灰色标记 */
+.day-tag.scheduled {
+  background: var(--fill-strong);
+  color: var(--text-secondary);
+}
+
+.schedule-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.schedule-row input {
+  flex: 1;
+}
+
+.today-schedule {
+  border: 1.5px solid color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .history-detail {

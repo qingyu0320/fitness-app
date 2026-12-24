@@ -132,6 +132,7 @@ export default function PlansPage() {
         exercises: parsed.exercises,
         plans: parsed.plans,
         sessions: parsed.sessions,
+        schedules: parsed.schedules ?? [],
         settings: parsed.settings ?? { restSeconds: 90 },
         draft: null,
         dataVersion: parsed.dataVersion,

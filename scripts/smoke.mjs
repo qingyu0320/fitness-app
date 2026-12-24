@@ -19,7 +19,7 @@ page.on('dialog', (d) => d.accept())
 try {
   // 1. 今日页
   await page.goto(BASE)
-  await page.waitForSelector('text=开始训练')
+  await page.waitForSelector('text=自由训练')
   await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/1-today.png` })
 
   // 2. 从计划开始训练
@@ -27,9 +27,9 @@ try {
   await page.waitForSelector('text=结束并保存训练')
   await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/2-workout.png` })
 
-  // 2.4 热身组的组列显示"热"
+  // 2.4 组编号从 1 开始（计划无热身组时）
   const firstNo = (await page.locator('.set-no').first().textContent()).trim()
-  if (firstNo !== '热') throw new Error('热身组编号应显示"热"，实际: ' + firstNo)
+  if (firstNo !== '1') throw new Error('组编号应从1开始，实际: ' + firstNo)
 
   // 2.5 数字输入可清空可覆盖（回归测试：不能被 0 卡住）
   const weightInput = page.locator('.set-grid input').first()
@@ -38,12 +38,12 @@ try {
   await weightInput.fill('42.5')
   if ((await weightInput.inputValue()) !== '42.5') throw new Error('重量输入框无法覆盖输入')
 
-  // 2.6 热身组标记可切换（切换后还原）
+  // 2.6 热身组标记可切换：标记后编号变"热"，取消后恢复
   const warmBtn = page.locator('.warmup-btn').first()
-  const wasWarm = await warmBtn.evaluate((el) => el.classList.contains('active'))
   await warmBtn.click()
-  if ((await warmBtn.evaluate((el) => el.classList.contains('active'))) === wasWarm) throw new Error('热身标记切换失败')
+  if ((await page.locator('.set-no').first().textContent()).trim() !== '热') throw new Error('热身组编号应显示"热"')
   await warmBtn.click()
+  if ((await page.locator('.set-no').first().textContent()).trim() !== '1') throw new Error('取消热身后编号应恢复为1')
 
   // 2.7 动作选择器：搜索筛选可用
   await page.locator('button:has-text("添加动作")').click()
@@ -53,7 +53,7 @@ try {
   if (pickCount === 0 || pickCount > 10) throw new Error('动作搜索筛选异常: ' + pickCount)
   await page.locator('.card button:has-text("取消")').click()
 
-  // 2.8 整体热身卡片：开始 → 结束（时间置灰、按钮变"继续"）→ 继续可恢复计时
+  // 2.8 整体热身卡片：开始 → 结束（置灰、变"继续"）→ 继续恢复计时（保持运行）
   await page.locator('.warmup-start').click()
   await page.waitForTimeout(1200)
   await page.locator('.warmup-end').click()
@@ -63,18 +63,23 @@ try {
   if ((await page.locator('text=热身用时').count()) > 0) throw new Error('不应显示"热身用时"文案')
   await page.locator('.warmup-continue').click()
   await page.waitForSelector('.warmup-end')
-  await page.locator('.warmup-end').click()
-  await page.waitForSelector('.warmup-continue')
 
-  // 3. 完成第一个正式组（跳过热身组）→ 出现组间休息计时条 + PR 新纪录提示
+  // 3. 完成第一个正式组 → 组间休息 + PR 提示 + 热身环节自动结束
   await page.locator('.check-btn').nth(1).click()
   await page.waitForSelector('.rest-bar')
   await page.waitForSelector('text=新纪录')
+  await page.waitForSelector('.warmup-continue')
   await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/3-rest-timer.png` })
 
-  // 4. 结束并保存训练
+  // 3.5 删除组：行数减少
+  const delBefore = await page.locator('.del-btn').count()
+  await page.locator('.del-btn').first().click()
+  if ((await page.locator('.del-btn').count()) !== delBefore - 1) throw new Error('删除组失败')
+
+  // 4. 结束并保存训练（同时应清除组间休息倒计时）
   await page.locator('button:has-text("结束并保存训练")').click()
   await page.waitForSelector('text=训练已保存')
+  if ((await page.locator('.rest-bar').count()) > 0) throw new Error('结束后应清除休息倒计时')
   await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/4-saved.png` })
 
   // 4.5 补记训练入口
@@ -88,6 +93,33 @@ try {
   await page.locator('.day-cell.has-session').first().click()
   await page.waitForSelector('text=训练详情')
   await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/5-history.png` })
+  if ((await page.locator('text=未完成组').count()) > 0) throw new Error('未完成组不应被记录')
+
+  // 5b. 复制历史训练到今天 → 进入训练页 → 放弃
+  await page.locator('button:has-text("复制到今天")').click()
+  await page.waitForSelector('text=结束并保存训练')
+  await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/5b-copied.png` })
+  await page.locator('button:has-text("放弃训练")').click()
+  await page.waitForSelector('text=自由训练')
+
+  // 5c. 安排计划到今天 → 今日页展示"今日安排" → 开始 → 放弃
+  await page.locator('.tab-item:has-text("记录")').click()
+  await page.waitForSelector('text=训练日历')
+  await page.locator('.day-cell.has-session').first().click()
+  await page.waitForSelector('text=训练详情')
+  await page.locator('button:has-text("安排到日期")').click()
+  const now = new Date()
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  await page.locator('input[type="date"]').fill(todayStr)
+  await page.locator('.btn-schedule-ok').click()
+  await page.waitForSelector('.day-tag.scheduled')
+  await page.locator('.tab-item:has-text("今日")').click()
+  await page.waitForSelector('text=今日安排')
+  await page.locator('.today-schedule button:has-text("开始")').click()
+  await page.waitForSelector('text=结束并保存训练')
+  await page.waitForTimeout(450), await page.screenshot({ path: `${OUT}/5c-scheduled.png` })
+  await page.locator('button:has-text("放弃训练")').click()
+  await page.waitForSelector('text=自由训练')
 
   // 6. 统计页（图表）
   await page.locator('.tab-item:has-text("统计")').click()

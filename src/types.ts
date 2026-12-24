@@ -65,10 +65,20 @@ export interface Settings {
   restSeconds: number
 }
 
+/** 提前安排的训练（日历中灰色标记，练完前只是一份安排） */
+export interface ScheduledWorkout {
+  id: string
+  /** 目标日期 YYYY-MM-DD */
+  date: string
+  planName: string
+  exercises: LoggedExercise[]
+}
+
 export interface AppData {
   exercises: Exercise[]
   plans: Plan[]
   sessions: WorkoutSession[]
+  schedules: ScheduledWorkout[]
   settings: Settings
   /** 进行中的训练（未保存） */
   draft: WorkoutSession | null

@@ -84,7 +84,7 @@ function Shell() {
 
       <main className="app-main">
         {tab === 'today' && <TodayPage />}
-        {tab === 'history' && <HistoryPage />}
+        {tab === 'history' && <HistoryPage onNavigate={() => setTab('today')} />}
         {tab === 'plans' && <PlansPage />}
         {tab === 'stats' && <StatsPage />}
       </main>
